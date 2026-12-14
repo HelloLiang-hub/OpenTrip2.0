@@ -25,9 +25,9 @@
                 <div class="ot-trip-fields" :class="{ 'ot-extra-city': index > 0 }">
                   <div class="ot-trip-field ot-city-field">
                     <label :for="'city-' + item.key">目的地</label>
-                    <CityPicker :input-id="'city-' + item.key" :city="item.city" :adcode="item.city_adcode"
-                      @change-text="item.city = $event; item.city_adcode = undefined; item.map_city = undefined; clearConfirmedHotel(item)"
-                      @select="item.city = $event.name; item.city_adcode = $event.adcode; item.map_city = $event.name" />
+                    <CityPicker :input-id="'city-' + item.key" :selected="item.destination"
+                      @clear="item.destination = undefined; clearConfirmedHotel(item)"
+                      @select="item.destination = $event" />
                   </div>
                   <label v-if="index === 0" class="ot-trip-field ot-departure-field" for="departure-date">
                     出发日期
@@ -54,7 +54,7 @@
                 </div>
                 <details class="ot-booking-row" :open="wideAtStart">
                   <summary>住宿安排 <small>{{ item.booked_hotel || '已订酒店可填写' }}</small><DownOutlined /></summary>
-                  <PlacePicker :input-id="'booked-hotel-' + item.key" :city="item.map_city || item.city" hotel
+                  <PlacePicker :input-id="'booked-hotel-' + item.key" :city="item.destination?.name || ''" hotel
                     :model-value="item.booked_hotel || ''" :selected-id="item.booked_hotel_poi_id"
                     @update:model-value="item.booked_hotel = $event; item.booked_hotel_poi_id = undefined"
                     @select="item.booked_hotel = $event.name; item.booked_hotel_poi_id = $event.id" />
@@ -158,10 +158,10 @@ import OpenTripHeader from '@/components/OpenTripHeader.vue'
 import PlacePicker from '@/components/PlacePicker.vue'
 import CityPicker from '@/components/CityPicker.vue'
 import PlanningProgress from '@/components/PlanningProgress.vue'
-import type { TripFormData, TripProgressCity, TripTaskStage, TripHistoryItem, CityStay } from '@/types'
+import type { TripFormData, TripProgressCity, TripTaskStage, TripHistoryItem, CityStay, DestinationCity } from '@/types'
 import dayjs from 'dayjs'
 
-type FormCity = CityStay & { key: number }
+type FormCity = Omit<CityStay, 'city' | 'map_city' | 'city_adcode'> & { key: number; destination?: DestinationCity }
 
 type LandingFormData = {
   cities: FormCity[]
@@ -222,7 +222,7 @@ const interestOptions = [
 
 let nextCityKey = 1
 const formData = reactive<LandingFormData>({
-  cities: [{ key: 0, city: '', days: 2 }],
+  cities: [{ key: 0, days: 2 }],
   start_date: '',
   transportation: '公共交通',
   accommodation: '经济型酒店',
@@ -261,7 +261,7 @@ const stepDays = (item: FormCity, delta: number) => {
 const addCity = async () => {
   if (formData.cities.length >= 5) return
   const key = nextCityKey++
-  formData.cities.push({ key, city: '', days: 2 })
+  formData.cities.push({ key, days: 2 })
   await nextTick()
   document.getElementById('city-' + key)?.focus()
 }
@@ -344,7 +344,7 @@ function revealInvalidField(event: Event) {
 const handleSubmit = async () => {
   // 自由输入只用于搜索；每一站必须选中官方区划。
   const validCities = formData.cities
-  const missing = validCities.find(cs => !cs.city_adcode)
+  const missing = validCities.find(cs => !cs.destination)
   if (missing) {
     message.error('请从下拉列表选择每一站的城市。')
     document.getElementById('city-' + missing.key)?.focus()
@@ -372,7 +372,7 @@ const handleSubmit = async () => {
     sessionStorage.removeItem('graphData')
     sessionStorage.removeItem('planId')
 
-    const citiesPayload: CityStay[] = validCities.map(cs => ({ city: cs.city.trim(), city_adcode: cs.city_adcode, days: cs.days || 1, booked_hotel: cs.booked_hotel?.trim() || '', booked_hotel_poi_id: cs.booked_hotel_poi_id, arrival_station:cs.arrival_station || undefined, arrival_time:cs.arrival_time || undefined }))
+    const citiesPayload: CityStay[] = validCities.map(cs => ({ city: cs.destination!.name, city_adcode: cs.destination!.adcode, days: cs.days || 1, booked_hotel: cs.booked_hotel?.trim() || '', booked_hotel_poi_id: cs.booked_hotel_poi_id, arrival_station:cs.arrival_station || undefined, arrival_time:cs.arrival_time || undefined }))
     const endDate = computedEndDate.value!
 
     const requestData: TripFormData = {
