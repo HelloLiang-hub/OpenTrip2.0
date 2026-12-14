@@ -1,0 +1,258 @@
+/* Second design pass: one blue travel journal, with paper, ink and clear route cues. */
+.ot {
+  --road-paper: #fff;
+  --road-wash: #f2f7fc;
+  --road-ink: #142a46;
+  --road-blue: #235ca8;
+  --road-line: #d8e5f3;
+  --road-warning: #7d4619;
+}
+
+.ot :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--road-blue);
+  outline-offset: 3px;
+}
+.ot .ot-head-end a[aria-current="page"] {
+  background: #e7f1ff;
+  color: #154781;
+}
+.ot .ot-head-end { gap: 8px; }
+.ot .ot-destination::after {
+  position: absolute;
+  inset: 36% 0 0;
+  background: linear-gradient(transparent, #092544d9);
+  content: "";
+  pointer-events: none;
+}
+.ot-destination figcaption {
+  position: absolute;
+  z-index: 1;
+  inset: auto 24px 24px;
+  display: grid;
+  gap: 4px;
+  color: white;
+  max-width: 34ch;
+}
+.ot-destination figcaption span { font-size: 13px; font-weight: 640; }
+.ot-destination figcaption strong {
+  font-size: clamp(24px, 4vw, 44px);
+  line-height: 1.13;
+  font-weight: 780;
+  letter-spacing: -.045em;
+}
+.ot-planning .ot-planner-heading { margin-bottom: 21px; }
+.ot-planning .ot-planner-heading h1 { margin-bottom: 7px; color: var(--road-ink); }
+.ot-planner-heading p, .ot .ot-form-hint { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.ot .ot-form-hint { display: block; margin-top: 5px; font-size: 12px; font-weight: 400; }
+.ot-form-city + .ot-form-city { padding-top: 13px; border-top: 1px dashed var(--road-line); }
+.ot .ot-form-divider { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--road-line); }
+.ot .ot-form-divider h2 { margin: 0; color: var(--road-ink); font-size: 15px; }
+.ot-planning .ot-submit-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 9px 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--road-line);
+}
+.ot-planning .ot-submit-row .ot-primary {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+.ot-planning .ot-submit-row .ot-primary span { color: inherit; margin-left: 3px; font-size: 16px; }
+.ot .ot-ticket-details { min-width: 0; overflow-wrap: anywhere; }
+
+.ot-roadbook .ot-result-title > div:first-child { min-width: 0; }
+.ot-roadbook .ot-result-title h1 { color: var(--road-ink); overflow-wrap: anywhere; }
+.ot-roadbook .ot-result-title h1 .ot-title-duration {
+  display: inline-block;
+  margin-inline-start: .43em;
+  font: 650 .45em/1.25 var(--sans);
+  letter-spacing: 0;
+  color: var(--road-blue);
+  white-space: nowrap;
+}
+.ot-roadbook .ot-tabs { margin-block: 20px; }
+.ot-roadbook .ot-tabs button { min-height: 38px; }
+.ot-roadbook .ot-tabs button[aria-pressed="true"] { box-shadow: inset 0 -2px #6095d6, 0 1px 3px #233f741c; }
+.ot .ot-days-header p { margin-top: 3px; color: var(--muted); font-size: 13px; }
+.ot .ot-day-transfer {
+  margin-inline-start: 7px;
+  color: var(--road-warning);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ot .ot-day-ticket:focus-visible { outline-offset: -3px; }
+.ot .ot-ticket-summary > span { overflow-wrap: anywhere; }
+.ot .ot-day-brief { margin: 12px 0 7px; color: var(--muted); line-height: 1.65; }
+.ot-roadbook .ot-x-content, .ot-roadbook .ot-over-main { padding: clamp(15px, 2.3vw, 26px); }
+.ot-roadbook .ot-itinerary-aside .ot-check, .ot-roadbook .ot-x-asidecopy { padding: 17px 19px; }
+.ot .ot-x-panelhead h2 { font-size: clamp(22px, 3.1vw, 31px); letter-spacing: -.025em; }
+.ot .ot-x-panelhead p { margin-top: 4px; max-width: 68ch; }
+.ot .ot-x-time { display: grid; gap: 4px; font-family: var(--sans); color: var(--road-blue); }
+.ot .ot-x-time > span { font-size: 11px; color: var(--muted); }
+.ot .ot-x-time time { font-size: 14px; }
+.ot .ot-x-spot { gap: 15px; background: var(--road-paper); border-color: var(--road-line); padding: 10px; }
+.ot .ot-x-spotcopy { overflow-wrap: anywhere; }
+.ot .ot-x-spotcopy h3 { color: var(--road-ink); font-size: 19px; line-height: 1.27; margin-bottom: 6px; }
+.ot .ot-x-spotcopy p { max-width: 56ch; line-height: 1.65; }
+.ot .ot-x-source:not(a):not(button) { color: var(--muted); background: var(--road-wash); border-color: var(--road-line); }
+.ot .ot-stay { border-inline-start: 3px solid #9abce2; overflow-wrap: anywhere; }
+.ot .ot-x-transfer {
+  border-left: 2px dashed #a8c5e7;
+  gap: 5px 12px;
+  min-width: 0;
+  margin: 8px 0 4px;
+  padding: 5px 0 5px 11px;
+  align-items: center;
+}
+.ot .ot-x-transfer div { min-width: 0; overflow-wrap: anywhere; }
+.ot .ot-x-transfer div strong { font-size: 13px; color: var(--road-ink); display: block; }
+.ot .ot-x-transfer div span { display: inline-block; margin: 2px 7px 0 0; }
+.ot .ot-x-transfer button { flex: none; min-height: 36px; padding-inline: 4px; }
+.ot .ot-leg-caution { color: var(--road-warning); font-weight: 700; }
+.ot .ot-morning-leg { margin-inline-start: 52px; }
+
+.ot .ot-x-budget-top {
+  padding: 16px;
+  border-radius: 13px;
+  background: var(--road-wash);
+  gap: 4px 13px;
+}
+.ot .ot-x-budget-top strong { font-size: clamp(32px, 5vw, 52px); overflow-wrap: anywhere; }
+.ot .ot-x-budget-bar { margin-block: 15px; }
+.ot .ot-x-budget-line > button { min-height: 45px; }
+.ot .ot-x-budget-line li { flex-wrap: wrap; overflow-wrap: anywhere; }
+
+.ot-roadbook .ot-map-banner {
+  display: block;
+  background: linear-gradient(90deg, #e4f2ff76 0%, transparent 58%), #c4def5 url('/art/map-banner.svg') center 62% / cover no-repeat;
+  border-bottom: 1px solid #bbd5eb;
+}
+.ot-roadbook .ot-map-banner-body {
+  min-height: 106px;
+  padding: 13px clamp(13px, 2.25vw, 25px);
+  gap: 10px;
+}
+.ot-roadbook .ot-map-heading { min-width: 0; overflow-wrap: anywhere; }
+.ot-roadbook .ot-map-heading h2 { margin: 2px 0 4px; font-size: clamp(19px, 2.3vw, 25px); line-height: 1.24; color: var(--road-ink); }
+.ot-roadbook .ot-map-heading p, .ot-roadbook .ot-map-stats { font-size: 12px; color: #294b70; }
+.ot-roadbook .ot-map-banner .ot-lite { flex: 0 0 auto; white-space: nowrap; background: #fffffff0; border-color: #fff; }
+.ot-roadbook .ot-map-banner .ot-lite:hover { background: white; }
+.ot .ot-route-pair { color: var(--road-ink); font-weight: 700; overflow-wrap: anywhere; }
+.ot .ot-route-pair span { color: var(--road-blue); }
+.ot .ot-x-map-stop-label > span { min-width: 0; overflow-wrap: anywhere; }
+.ot .ot-mobile-toggle { justify-content: center; }
+.ot .ot-x-graph { padding-block: 21px; }
+.ot .ot-x-hub small { font-size: 11px; color: #e7f1ff; }
+.ot .ot-x-node { min-height: 46px; }
+.ot .ot-x-weather-grid { grid-template-columns: repeat(auto-fit, minmax(min(138px, 100%), 1fr)); }
+.ot .ot-x-weather { text-align: left; padding: 12px; }
+.ot .ot-x-weather strong { display: flex; flex-wrap: wrap; gap: 5px 12px; font-variant-numeric: tabular-nums; }
+.ot .ot-x-weather strong small { font-weight: 500; }
+
+.ot-settings-page .ot-settings {
+  width: min(100%, 680px);
+  padding: clamp(16px, 3.3vw, 32px);
+  background: var(--road-paper);
+  border: 1px solid var(--road-line);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px #3248760d;
+}
+.ot-settings .ot-sheet-head { align-items: start; gap: 8px; flex-wrap: wrap; }
+.ot-settings .ot-sheet-head p { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.ot-settings h1 { margin: 0; font-size: clamp(24px, 3vw, 33px); color: var(--road-ink); }
+.ot-settings .ot-settings-notice { background: var(--road-wash); padding: 10px 13px; border-radius: 9px; color: #405976; font-size: 13px; }
+.ot-settings .ot-settings-group { border-top: 1px solid var(--road-line); margin-top: 17px; padding-top: 13px; }
+.ot-settings .ot-settings-group h2 { font-size: 17px; color: var(--road-ink); }
+.ot-settings .ot-field > span { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ot-settings .ot-field input { width: 100%; min-width: 0; }
+.ot-settings .ot-key-status { color: #405976; background: var(--road-wash); border-radius: 5px; padding: 2px 5px; font-weight: 500; }
+.ot-settings .ot-settings-actions { border-top: 1px solid var(--road-line); padding-top: 12px; display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ot-settings .ot-settings-actions p { margin: 0; }
+.ot-settings .ot-settings-status { margin: 13px 0 0; color: #235143; background: #edf6f3; padding: 10px; border-radius: 8px; }
+.ot-settings .ot-settings-status[data-tone="error"] { color: var(--road-warning); background: #fff3e7; }
+
+@media (max-width: 690px) {
+  .ot-destination figcaption { inset: auto 15px 13px; }
+  .ot-roadbook .ot-tabs button { min-height: 44px; }
+  .ot-roadbook .ot-days-header { align-items: flex-start; }
+  .ot-roadbook .ot-day-ticket { grid-template-columns: 62px minmax(0, 1fr) 29px; }
+  .ot-roadbook .ot-ticket-summary { padding-inline-start: 9px; }
+  .ot-roadbook .ot-x-stop { grid-template-columns: minmax(0, 1fr); }
+  .ot-roadbook .ot-x-time { display: flex; align-items: baseline; gap: 7px; padding: 10px 0 4px; }
+  .ot-roadbook .ot-x-storyBody { border: 0; padding: 0 0 9px; }
+  .ot-roadbook .ot-x-storyBody::before { display: none; }
+  .ot-roadbook .ot-x-spot { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .ot-roadbook .ot-x-spotArt { aspect-ratio: 2.05; }
+  .ot-roadbook .ot-x-spotcopy p { font-size: 13px; }
+  .ot-roadbook .ot-morning-leg { margin-inline-start: 0; }
+  .ot-roadbook .ot-map-banner { background-position: center, 66% center; }
+  .ot-roadbook .ot-map-banner-body { min-height: 94px; }
+  .ot-roadbook .ot-map-banner .ot-lite { padding-inline: 10px; }
+}
+@media (max-width: 370px) {
+  .ot-roadbook .ot-title-duration { margin-inline-start: 0; }
+  .ot-roadbook .ot-x-weather-grid { grid-template-columns: minmax(0, 1fr); }
+  .ot-planning .ot-submit-row > .ot-primary { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot .ot-ticket-arrow { transition: none; }
+}
+
+/* Motion marks a change of state, rather than distracting from the route. */
+.ot .ot-departure-trail {
+  position: absolute;
+  z-index: 1;
+  right: 16px;
+  bottom: 14px;
+  width: clamp(80px, 10vw, 150px);
+  height: auto;
+  overflow: visible;
+  color: #f2f7ff;
+  opacity: .92;
+  pointer-events: none;
+}
+.ot-departure-trail :is(path, circle) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.ot-departure-trail circle:last-child { fill: currentColor; stroke: none; }
+.ot .ot-settings-heading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center;
+}
+.ot .ot-settings-heading img { display: block; width: clamp(70px, 12vw, 125px); height: auto; }
+.ot .ot-settings-heading .ot-lite { white-space: nowrap; justify-self: start; }
+.ot .ot-fold-grid { display: grid; grid-template-rows: 1fr; }
+.ot .ot-fold-inner { min-height: 0; }
+@media (max-width: 500px) {
+  .ot .ot-settings-heading { grid-template-columns: minmax(0,1fr) auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ot .ot-trail-draw {
+    stroke-dasharray: 1;
+    animation: road-draw 900ms cubic-bezier(.25,.70,.24,1) both;
+  }
+  .ot-roadbook :is(.ot-over, .ot-x-panel, .ot-mapgrid) {
+    animation: road-arrive 220ms cubic-bezier(.2,.7,.2,1) both;
+  }
+  .ot .ot-fold-enter-active, .ot .ot-fold-leave-active {
+    transition: grid-template-rows 240ms cubic-bezier(.22,.7,.26,1), opacity 180ms ease;
+  }
+  .ot .ot-fold-enter-active > .ot-fold-inner, .ot .ot-fold-leave-active > .ot-fold-inner { overflow: clip; }
+  .ot .ot-fold-enter-from, .ot .ot-fold-leave-to { grid-template-rows: 0fr; opacity: .35; }
+  .ot :is(.ot-stop, .ot-day-ticket, .ot-tabs button, .ot-x-weather, .ot-x-node) {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .ot .ot-submit-row .ot-primary span { display: inline-block; transition: transform 160ms ease; }
+  .ot .ot-submit-row .ot-primary:is(:hover, :focus-visible) span { transform: translateX(3px); }
+  @keyframes road-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes road-arrive {
+    from { opacity: .72; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

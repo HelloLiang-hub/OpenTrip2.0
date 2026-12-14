@@ -1,0 +1,154 @@
+/* Frosted chrome over the roadbook; reading surfaces stay opaque. */
+.ot {
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",OTChinese,system-ui,sans-serif;
+  --ot-control-ink:#143454;
+  --ot-glass:#f2f7fc;
+  --ot-glass-edge:#cddae9;
+  --ot-glass-focus:#2365a3;
+  font-family:var(--sans);
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) {
+  background:linear-gradient(152deg,#e8f1fa 0%,#f3f7fa 44%,#edf3f8 100%);
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-header {
+  background:var(--ot-glass);
+  border-bottom:1px solid var(--ot-glass-edge);
+  box-shadow:0 3px 16px #19354e09;
+}
+.ot :is(.ot-primary,.ot-lite,.ot-start) {
+  border-radius:999px;
+  min-height:40px;
+  padding-inline:16px;
+  font-family:var(--sans);font-weight:680;letter-spacing:.015em;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-primary,
+.ot .ot-start-secondary {
+  color:white;
+  background:linear-gradient(180deg,#296cad 0%,#1c5791 100%);
+  border:1px solid #174d82;
+  box-shadow:inset 0 1px 0 #ffffff40,0 2px 5px #163d6525;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-primary:hover,.ot .ot-start-secondary:hover {
+  color:white;background:linear-gradient(180deg,#367bbc,#205e9a);border-color:#21598d;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-lite,
+.ot .ot-start:not(.ot-start-secondary) {
+  color:var(--ot-control-ink);background:var(--ot-glass);border:1px solid var(--ot-glass-edge);
+  box-shadow:inset 0 1px 0 #fff,0 2px 6px #21476314;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-lite:hover,
+.ot .ot-start:not(.ot-start-secondary):hover { background:#fff;color:#134579 }
+.ot .ot-head-end .ot-lite { min-height:34px;padding-inline:12px;font-size:13px }
+.ot .ot-head-end a[aria-current=page] { color:#103b63;background:#dcecfb;border-color:#c1d7ed }
+.ot-roadbook .ot-tabs,.ot .ot-daypills,.ot .ot-intro-days {
+  padding:4px;gap:3px;border-radius:999px;
+  background:var(--ot-glass);border:1px solid var(--ot-glass-edge);
+  box-shadow:inset 0 1px 0 #fff,0 4px 12px #193b5b10;
+}
+.ot-roadbook .ot-tabs {width:fit-content;max-width:100%;margin-block:16px 20px}
+.ot-roadbook .ot-tabs button,.ot .ot-daypills button,.ot .ot-intro-days button {
+  border:1px solid transparent;border-radius:999px;color:#324c65;background:transparent;min-height:35px;
+  padding:5px 12px;font-weight:650;box-shadow:none;
+}
+.ot-roadbook .ot-tabs button:hover,.ot .ot-daypills button:hover,.ot .ot-intro-days button:hover {background:#ffffffad}
+.ot-roadbook .ot-tabs button[aria-pressed=true],.ot .ot-daypills button[aria-pressed=true],.ot .ot-intro-days button[aria-pressed=true] {
+  border:1px solid #c6d9eb;color:#174775;background:linear-gradient(180deg,#fff,#e9f2fb);
+  box-shadow:inset 0 1px 0 #fff,0 1px 4px #1838642b;
+}
+.ot .ot-intro-days button {min-height:43px}
+.ot .ot-result-actions {
+  gap:6px;padding:4px;border-radius:999px;border:1px solid #d8e5f1;
+  background:var(--ot-glass);box-shadow:inset 0 1px 0 #ffffffc0,0 5px 14px #142d4a20;
+}
+.ot .ot-result-actions :is(.ot-lite,.ot-primary) { min-height:35px }
+.ot .ot-result-actions .ot-lite:not(:hover) {background:transparent;box-shadow:none;border-color:transparent}
+.ot .ot-start {min-height:48px;gap:23px;padding-inline:21px}
+.ot .ot-start:not(.ot-start-secondary) {box-shadow:0 7px 24px #10263b39,inset 0 1px 0 #fff}
+.ot .ot-map-banner .ot-lite {box-shadow:inset 0 1px 0 #ffffffdc,0 3px 8px #24466323}
+.ot .ot-route-drawer summary:focus-visible {outline-offset:-2px}
+.ot :is(button,a,summary,[role=button]):focus-visible {outline:2px solid var(--ot-glass-focus);outline-offset:3px}
+.ot-intro .ot-start:not(.ot-start-secondary):focus-visible,
+.ot-roadbook[data-view=overview] .ot-result-actions button:focus-visible {outline-color:#fff}
+.ot :is(.ot-primary,.ot-lite,.ot-start)[disabled] { opacity:.65;box-shadow:none;transform:none }
+.ot :is(.ot-result-title,.ot-intro,.ot-planner,.ot-settings) h1 {letter-spacing:-.045em}
+.ot .ot-intro-hero h1,.ot-roadbook[data-view=overview] .ot-result-title h1 {font-family:var(--serif);font-weight:760}
+.ot-roadbook:not([data-view=overview]) .ot-result-title h1,.ot-roadbook :is(.ot-ed-panel-budget,.ot-ed-panel-itinerary,.ot-ed-panel-graph) .ot-x-panelhead h2,
+.ot-roadbook :is(.ot-days-header,.ot-forecast-mast) h2,.ot .ot-intro-demo h2 {
+  font-family:var(--sans);font-weight:750;letter-spacing:-.035em
+}
+.ot-roadbook .ot-x-budget-top strong,.ot-roadbook .ot-forecast-temp strong {font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:760}
+.ot :is(.ot-day-ticket,.ot-settings-group,.ot-map-tools,.ot-forecast-row) {text-wrap:pretty}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .ot {
+    --ot-glass:rgba(245,250,255,.83);
+  }
+  .ot:is(.ot-planning,.ot-results,.ot-intro) .ot-header,
+  .ot-roadbook .ot-tabs,.ot .ot-result-actions {
+    -webkit-backdrop-filter:blur(16px) saturate(135%);
+    backdrop-filter:blur(16px) saturate(135%);
+  }
+  .ot .ot-start:not(.ot-start-secondary),.ot-roadbook .ot-map-banner .ot-lite {
+    -webkit-backdrop-filter:blur(10px) saturate(120%);
+    backdrop-filter:blur(10px) saturate(120%);
+  }
+}
+@media (max-width:690px) {
+  .ot-roadbook .ot-tabs {width:100%;border-radius:19px;padding:4px;gap:2px}
+  .ot-roadbook .ot-tabs button,.ot .ot-daypills button { min-height:44px;padding-inline:4px }
+  .ot .ot-head-end .ot-lite {min-height:44px;padding-inline:6px;font-size:12px}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .ot {--ot-glass:#f2f7fc;--ot-glass-edge:#9db3c9}
+  .ot:is(.ot-planning,.ot-results,.ot-intro) .ot-header,
+  .ot-roadbook .ot-tabs,.ot .ot-result-actions,
+  .ot .ot-start:not(.ot-start-secondary),.ot-roadbook .ot-map-banner .ot-lite {
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ot :is(.ot-primary,.ot-lite,.ot-start):not(:disabled):active {transform:translateY(1px)}
+}
+
+/* Verified location photography. Other itineraries get a typographic cover, never a borrowed city. */
+.ot-roadbook[data-view=overview] .ot-result-title {
+  background:linear-gradient(119deg,#102d49 0%,#1b466c 57%,#2c638f 100%);
+}
+.ot-roadbook[data-view=overview] .ot-result-title.ot-photo-cover {
+  background:linear-gradient(90deg,#102b47ec 0%,#102b47b5 34%,#102b4740 66%,#102b4710 100%),#163555 url('/art/xian-yongning.webp') center 49% / cover no-repeat;
+}
+.ot .ot-cover-identity {display:flex;align-items:center;gap:5px 11px;flex-wrap:wrap}
+.ot .ot-cover-identity .ot-photo-credit {font-weight:500;color:#e6f0fa}
+.ot .ot-intro-hero {
+  background:linear-gradient(90deg,#0f2a43f2 0%,#123451db 23%,#1334508a 54%,#1334500d 94%),#1b3f61 url('/art/xian-yongning.webp') 60% 50% / cover no-repeat;
+}
+.ot .ot-intro-trail {opacity:.42}
+.ot .ot-hero-credit {
+  position:absolute;right:clamp(18px,4vw,55px);bottom:15px;
+  z-index:2;color:white;padding:4px 8px;background:#0e2940da;border-radius:7px;
+}
+.ot .ot-photo-credit {font-size:11px;line-height:1.55;text-decoration:underline;text-underline-offset:2px;letter-spacing:0}
+.ot-destination figcaption .ot-photo-credit {color:#fff;justify-self:start;text-shadow:0 1px 3px #0e273e}
+.ot .ot-destination img {object-position:50% 50%}
+.ot .ot-demo-photo {position:relative;margin:0;min-width:0}
+.ot .ot-demo-photo img {height:100%;max-height:390px}
+.ot .ot-demo-photo figcaption {position:absolute;bottom:8px;right:8px;max-width:calc(100% - 16px);padding:3px 7px;background:#17344be6;border-radius:5px;color:#fff}
+.ot .ot-spot-photo {margin:0;min-width:0;overflow:hidden;border-radius:7px;color:#405979}
+.ot .ot-spot-photo figcaption {font-size:11px;padding:4px 1px 0;line-height:1.5;overflow-wrap:anywhere}
+.ot .ot-spot-photo .ot-photo-credit {color:#405b75}
+.ot .ot-spot-photo img {object-position:50% 51%;aspect-ratio:5/3}
+.ot .ot-x-spot:not(.ot-has-photo) {grid-template-columns:minmax(0,1fr)}
+.ot-roadbook .ot-map-banner {background:linear-gradient(106deg,#deedf8,#ecf5fb 64%,#d4e7f8)}
+.ot-roadbook .ot-forecast-mast {background:linear-gradient(121deg,#e7f0f8 0%,#d9e9f6 42%,#bfdcef 100%)}
+@media(max-width:690px) {
+  .ot .ot-intro-hero {
+    background-position:64% center;
+    background-image:linear-gradient(90deg,#0e2a45ee 0%,#0e2a45d9 64%,#0e2a4592 100%),url('/art/xian-yongning-mobile.webp');
+  }
+  .ot-roadbook[data-view=overview] .ot-result-title.ot-photo-cover {
+    background-position:58% 52%;
+    background-image:linear-gradient(90deg,#0f2b45e9,#0f2b458f),url('/art/xian-yongning-mobile.webp');
+  }
+  .ot :is(.ot-intro,.ot-demo-photo):has(.ot-photo-credit) .ot-photo-credit {word-break:normal;overflow-wrap:anywhere}
+  .ot .ot-demo-photo img {height:clamp(156px,45vw,290px)}
+}

@@ -1,0 +1,212 @@
+/* One button hierarchy on the result workbench: filled primary, soft secondary, plain utility. */
+.ot .ot-roadbook {
+  --trip-control-ink:#234765;
+  --trip-control-stroke:#c7d9e7;
+  --trip-control-hover:#e7f2fa;
+  --trip-control-surface:#f8fbfe;
+  --trip-control-height:34px;
+  --trip-control-pad:11px;
+  --trip-control-type:13px;
+}
+.ot .ot-roadbook :is(.ot-result-actions,.ot-days-header,.ot-map-toolbar,.ot-schedule-tools,.ot-anchor-actions,.ot-bottom)
+  :is(button.ot-primary,button.ot-lite) {
+  min-height:var(--trip-control-height);
+  padding:4px var(--trip-control-pad);
+  border-radius:7px;
+  font-size:var(--trip-control-type);
+  font-weight:650;
+  line-height:1.3;
+  white-space:nowrap;
+  box-shadow:none;
+}
+.ot .ot-roadbook :is(.ot-result-actions,.ot-map-toolbar,.ot-schedule-tools,.ot-bottom) button.ot-lite {
+  color:var(--trip-control-ink);
+  background:var(--trip-control-surface);
+  border:1px solid var(--trip-control-stroke);
+}
+.ot .ot-roadbook :is(.ot-result-actions,.ot-map-toolbar,.ot-schedule-tools,.ot-bottom) button.ot-lite:hover:not(:disabled) {
+  color:#1c527e;
+  background:var(--trip-control-hover);
+  border-color:#91b5d0;
+}
+.ot .ot-roadbook[data-view=overview] .ot-result-actions button.ot-lite {
+  color:#1c3e5b;
+  background:#eef7fce8;
+  border-color:#e4f1fb;
+}
+.ot .ot-roadbook[data-view=overview] .ot-result-actions button.ot-lite:hover:not(:disabled) {background:#fff}
+.ot .ot-roadbook .ot-result-actions {gap:7px}
+.ot .ot-roadbook .ot-tabs button {
+  min-height:40px;
+  font-size:13px;
+  padding:5px 11px;
+  line-height:1.3;
+}
+.ot .ot-roadbook .ot-daypills {gap:4px;align-items:center}
+.ot .ot-roadbook .ot-daypills button {
+  min-height:31px;padding:3px 9px;border:1px solid transparent;border-radius:6px;
+  font-size:12px;line-height:1.25;box-shadow:none;
+}
+.ot .ot-roadbook .ot-daypills button[aria-pressed=true] {
+  background:#e8f3fc;border-color:#bcd7eb;color:#1e527d;box-shadow:none;
+}
+.ot .ot-roadbook :is(.ot-map-actions,.ot-map-list-head,.ot-stop-actions,.ot-anchor-entry,.ot-anchor-actions,.ot-nearby-tabs) button.ot-link,
+.ot .ot-roadbook .ot-stop-actions a.ot-link {
+  min-height:30px;padding:3px 5px;border-radius:5px;
+  font-size:12px;font-weight:650;line-height:1.3;
+}
+.ot .ot-roadbook :is(.ot-map-actions,.ot-map-list-head,.ot-stop-actions,.ot-anchor-entry,.ot-anchor-actions) .ot-link:hover:not(:disabled) {
+  background:var(--trip-control-hover);text-decoration:none;
+}
+.ot .ot-roadbook :is(.ot-budget-lines,.ot-x-budget-lines) button.ot-mini-edit {
+  min-height:28px;padding:3px 6px;border-radius:5px;
+}
+.ot .ot-roadbook .ot-x-budget-line > button {font-size:13px;min-height:42px}
+.ot .ot-roadbook .ot-forecast-row {min-height:44px;background:transparent}
+.ot .ot-roadbook .ot-forecast-row:hover {background:#f0f6fb}
+.ot .ot-roadbook .ot-forecast-row[aria-pressed=true] {background:#eaf4fb}
+.ot.ot-planning .ot-submit-row .ot-primary,.ot .ot-settings-actions .ot-primary {
+  min-height:40px;padding:4px 14px;border-radius:7px;font-size:14px;font-weight:680;
+}
+.ot.ot-planning .ot-add-city {
+  min-height:34px;font-size:12px !important;border-radius:6px;
+}
+.ot .ot-settings-heading .ot-lite {min-height:34px;padding:4px 10px;font-size:13px;border-radius:7px}
+.ot .ot-head-end a.ot-lite {min-height:34px;padding:4px 9px;font-size:13px}
+
+/* Shared mobile baselines across all six views. Content retains its own layout. */
+@media (max-width:690px) {
+  .ot .ot-roadbook {
+    --mobile-heading-inset:18px;
+    --mobile-section-inset:12px;
+    --trip-control-height:34px;
+    --trip-control-pad:9px;
+    --trip-control-type:12px;
+    padding-block:15px 23px;
+  }
+  .ot .ot-roadbook .ot-back {margin-inline-start:var(--mobile-heading-inset)}
+  .ot .ot-roadbook .ot-result-title:not(.ot-land-cover) {
+    display:grid;grid-template-columns:minmax(0,1fr);
+    align-content:start;align-items:start;justify-items:start;text-align:start;
+    gap:7px;padding:4px var(--mobile-heading-inset) 3px;
+  }
+  .ot .ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover {
+    padding-inline:var(--mobile-heading-inset);gap:10px;min-height:207px;
+  }
+  .ot .ot-roadbook .ot-result-title > div {width:100%;min-width:0}
+  .ot .ot-roadbook .ot-result-title h1 {text-align:start;overflow-wrap:anywhere}
+  .ot .ot-roadbook .ot-result-title:not(.ot-land-cover) h1 {font-size:clamp(26px,6vw,34px)}
+  .ot .ot-roadbook .ot-result-title .ot-title-duration {margin-inline-start:7px;white-space:nowrap}
+  .ot .ot-roadbook .ot-trip-context {justify-content:flex-start;gap:3px 10px;font-size:12px}
+  .ot .ot-roadbook .ot-result-date {overflow-wrap:anywhere}
+  .ot .ot-roadbook .ot-result-actions {justify-content:flex-start;gap:6px}
+  .ot .ot-roadbook .ot-result-title .ot-result-actions button {min-height:var(--trip-control-height);padding-inline:var(--trip-control-pad)}
+  .ot .ot-roadbook .ot-tabs {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:0 2px;margin-block:11px 13px;border-radius:0;
+  }
+  .ot .ot-roadbook .ot-tabs button {min-height:37px;padding:4px 2px;font-size:12px}
+  .ot .ot-roadbook .ot-tabs .ot-tab-beta {margin-inline-start:3px;font-size:8px}
+  /* One inset from each full-width panel, including bordered panels. */
+  .ot .ot-roadbook .ot-days-header,
+  .ot .ot-roadbook .ot-ed-panel-itinerary .ot-x-content,
+  .ot .ot-roadbook .ot-graph-page > h2 {padding-inline:var(--mobile-section-inset);text-align:start}
+  .ot .ot-roadbook .ot-ed-panel-budget .ot-x-content {padding-inline:calc(var(--mobile-section-inset) - 1px);text-align:start}
+  .ot .ot-roadbook .ot-map-toolbar,
+  .ot .ot-roadbook .ot-forecast-mast,
+  .ot .ot-roadbook .ot-forecast-sheet {padding-inline:calc(var(--mobile-section-inset) - 1px);text-align:start}
+  .ot .ot-roadbook :is(.ot-days-header h2,.ot-map-toolbar h2,.ot-x-panelhead h2,.ot-forecast-mast h2,.ot-graph-page h2) {
+    margin-inline:0;text-align:start;
+  }
+  .ot .ot-roadbook .ot-schedule-tools {gap:6px;padding-block:8px}
+  .ot .ot-roadbook .ot-map-toolbar {gap:5px 9px}
+  .ot .ot-roadbook .ot-map-toolbar .ot-map-actions {gap:5px;justify-content:flex-end}
+  .ot .ot-roadbook .ot-forecast-mast {align-items:center;gap:8px}
+  .ot .ot-roadbook .ot-forecast-temp {min-width:0;padding:5px 8px}
+  .ot .ot-roadbook .ot-forecast-temp strong {font-size:clamp(24px,6vw,35px)}
+  .ot .ot-roadbook .ot-forecast-temp span {font-size:11px;line-height:1.4}
+  .ot .ot-roadbook .ot-forecast-head {margin-bottom:4px}
+  .ot .ot-roadbook .ot-graph-page .ot-classic-legend {padding-inline:var(--mobile-section-inset)}
+  .ot.ot-planning .ot-submit-row .ot-primary,.ot .ot-settings-actions .ot-primary {min-height:39px;font-size:13px}
+  .ot .ot-head-end a.ot-lite,.ot.ot-intro .ot-header .ot-head-end a.ot-lite {
+    min-height:35px;padding-inline:5px;font-size:12px;
+  }
+}
+@media (max-width:350px) {
+  .ot .ot-roadbook {--mobile-section-inset:10px}
+  .ot .ot-roadbook .ot-map-toolbar h2 {font-size:16px}
+  .ot .ot-roadbook .ot-tabs .ot-tab-beta {margin-inline-start:2px;padding-inline:3px}
+}
+
+.ot .ot-roadbook .ot-ticket-date time {
+  color:var(--muted);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  line-height:1.3;
+  white-space:nowrap;
+  text-wrap:nowrap;
+}
+@media(max-width:690px) {
+  .ot .ot-roadbook .ot-x-ticket .ot-day-ticket {
+    grid-template-columns:minmax(62px,max-content) minmax(0,1fr) 27px;
+  }
+  .ot .ot-roadbook .ot-ticket-date {
+    justify-self:stretch;
+    text-align:center;
+    padding:7px 8px;
+    gap:4px;
+  }
+  .ot .ot-roadbook .ot-ticket-date b {
+    font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;
+    white-space:nowrap;text-wrap:nowrap;
+  }
+  .ot .ot-roadbook .ot-ticket-date time {font-size:11px}
+}
+
+/* The rail spans the station body (including open tools) and the following inbound route. */
+/* The active card covers both halves of the rail, including the part painted by its inbound leg. */
+.ot .ot-roadbook .ot-map-station.is-active .ot-map-stop {z-index:2}
+.ot .ot-roadbook .ot-map-station.is-active .ot-map-stop-copy strong {font-weight:800;color:#18476a}
+.ot .ot-roadbook .ot-map-hop-card {min-width:0;padding:2px 0}
+.ot .ot-roadbook .ot-map-hop-card.is-current-leg {
+  padding:7px 8px;margin-block:3px 4px;
+  border:1px solid #d2e5f2;border-radius:7px;background:#f1f8fd;
+}
+.ot .ot-roadbook .ot-map-leg-label {
+  display:grid;gap:2px;margin-bottom:4px;color:#314d68;
+  font-size:12px;line-height:1.38;overflow-wrap:anywhere;
+}
+.ot .ot-roadbook .ot-map-leg-kicker {font-size:11px;color:#486a86}
+.ot .ot-roadbook .ot-map-hop-mode.is-fallback {color:#835613;font-weight:700}
+.ot .ot-roadbook .ot-map-leg-actions {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-top:6px;padding-top:5px;border-top:1px solid #dbeaf5;
+}
+.ot .ot-roadbook .ot-map-lineup {min-width:0;margin-top:3px;font-size:12px;line-height:1.45;color:#48647e;overflow-wrap:anywhere}
+.ot .ot-roadbook .ot-map-leg-warning {font-size:11px;color:#835613}
+.ot .ot-roadbook .ot-map-leg-action {
+  display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 1px;
+  border-radius:4px;font-size:12px;font-weight:650;color:#245d92;cursor:pointer;
+}
+.ot .ot-roadbook .ot-map-leg-action:hover {color:#174773;text-decoration:underline;text-underline-offset:3px}
+.ot .ot-roadbook .ot-map-leg-toggle {border:0;background:transparent;white-space:nowrap}
+.ot .ot-roadbook .ot-map-leg-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+.ot .ot-roadbook .ot-map-leg-nav {
+  margin-inline-start:auto;padding-inline:7px;white-space:nowrap;
+  border:1px solid #c7deef;background:#fcfeff;border-radius:6px;
+}
+.ot .ot-roadbook .ot-map-leg-nav:hover {background:#e7f2fa;text-decoration:none}
+.ot .ot-roadbook .ot-map-leg-steps {
+  list-style:none;display:grid;gap:4px;padding:0 0 0 7px;margin:5px 0 3px;border-left:1px solid #c2daec;
+}
+.ot .ot-roadbook .ot-map-leg-steps li {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:baseline;
+  font-size:12px;line-height:1.45;overflow-wrap:anywhere;
+}
+.ot .ot-roadbook .ot-map-leg-steps b {font-weight:650;color:#314d68}
+.ot .ot-roadbook .ot-map-leg-steps small {display:block;font-size:11px;color:#526d85}
+.ot .ot-roadbook .ot-map-step-time {white-space:nowrap}
+.ot .ot-roadbook .ot-stop-tools {margin-top:3px;margin-bottom:5px}
+@media(max-width:690px) {
+  .ot .ot-roadbook .ot-map-leg-action {min-height:34px}
+  .ot .ot-roadbook .ot-map-hop-card.is-current-leg {padding:6px 7px}
+}

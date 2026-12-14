@@ -1,0 +1,43 @@
+name: opentrip-agent
+services:
+  trip-planner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_AMAP_WEB_JS_KEY: ${VITE_AMAP_WEB_JS_KEY:-your_amap_web_js_api_key_here}
+        VITE_AMAP_SECURITY_JS_CODE: ${VITE_AMAP_SECURITY_JS_CODE:-your_amap_security_js_code_here}
+    ports:
+      - "127.0.0.1:${OPENTRIP_AGENT_PORT:-7864}:7860"
+    environment:
+      - LLM_API_KEY=${LLM_API_KEY:-your_key}
+      - LLM_BASE_URL=${LLM_BASE_URL:-your_url}
+      - LLM_MODEL_ID=${LLM_MODEL_ID:-your_model}
+      - LLM_TIMEOUT=${LLM_TIMEOUT:-600}
+      - OPENTRIP_LLM_TRUST_ENV=${OPENTRIP_LLM_TRUST_ENV:-0}
+      - VITE_AMAP_WEB_KEY=${VITE_AMAP_WEB_KEY:-your_amap_web_api_key_here}
+      - QWEATHER_HOST=${QWEATHER_HOST:-}
+      - QWEATHER_DEVELOPER_ID=${QWEATHER_DEVELOPER_ID:-}
+      - QWEATHER_PROJECT_ID=${QWEATHER_PROJECT_ID:-}
+      - QWEATHER_KEY_ID=${QWEATHER_KEY_ID:-}
+      - QWEATHER_PRIVATE_KEY=${QWEATHER_PRIVATE_KEY:-}
+      - TAVILY_API_KEY=${TAVILY_API_KEY:-}
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY:-}
+      - GOOGLE_MAPS_PROXY=${GOOGLE_MAPS_PROXY:-}
+      - ENABLE_USER_MEMORY=${ENABLE_USER_MEMORY:-false}
+      - MEMORY_THRESHOLD=${MEMORY_THRESHOLD:-2.0}
+      - MIN_INIT_WEIGHT=${MIN_INIT_WEIGHT:-4.0}
+      - MEMORY_DECAY_FACTOR=${MEMORY_DECAY_FACTOR:-0.97}
+      - MEMORY_MAX_RECALL=${MEMORY_MAX_RECALL:-10}
+      - MEMORY_MAX_SINGLE_CONTENT=${MEMORY_MAX_SINGLE_CONTENT:-120}
+      - MEMORY_USE_SQLITE=${MEMORY_USE_SQLITE:-false}
+      - HOST=0.0.0.0
+      - PORT=7860
+      - OPENTRIP_RUNTIME_SETTINGS_FILE=/app/backend/data/runtime_settings.json
+      - LOG_LEVEL=INFO
+    volumes:
+      - trip_data:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  trip_data:

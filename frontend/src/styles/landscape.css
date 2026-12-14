@@ -1,0 +1,230 @@
+/* Snow, sea and forest form the backdrop, not the itinerary's factual imagery. */
+.ot {
+  --land-ink:#132b43;
+  --land-glass:#f3f8fd;
+  --land-stroke:#c7d9e9;
+  --land-card:#fff;
+  --land-sheen:inset 0 1px 0 #fff,0 8px 29px #143a5911;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) {
+  background:radial-gradient(ellipse at 43% 0%,#daebf9 0%,#edf5fb 31%,#f4f8fc 72%);
+}
+/* Inner pages share ice-blue edges and a mist-white reading field without extra photos. */
+.ot:is(.ot-planning,.ot-results) {
+  background:
+    radial-gradient(ellipse 62% 530px at 96% 85px,#b9d8f0bd,transparent 100%),
+    radial-gradient(ellipse 66% 560px at 0% 390px,#d4e8f7c9,transparent 100%),
+    linear-gradient(180deg,#e5eff8 0,#eef5fa 640px,#f6f9fc 1080px);
+}
+.ot .ot-intro-hero.ot-land-hero {
+  position:relative;isolation:isolate;min-height:100svh;overflow:hidden;
+  background:#102f4b;
+}
+.ot .ot-land-picture {
+  display:block;position:absolute;inset:0;z-index:-3;opacity:0;pointer-events:none;
+}
+.ot .ot-land-picture.was-current {opacity:1}
+.ot .ot-land-picture.is-current {opacity:1;z-index:-2}
+.ot .ot-land-picture img {
+  display:block;width:100%;height:100%;object-fit:cover;
+}
+.ot .ot-land-hero::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#10283fce 1%,#10283f96 32%,#10283f24 63%,transparent 83%),
+    linear-gradient(0deg,#0c293fd5 0%,transparent 33%);
+}
+.ot .ot-land-hero .ot-intro-hero-copy {padding-block:calc(var(--intro-nav) + 26px) 108px}
+.ot .ot-land-hero h1 {line-height:1.12;font-size:clamp(41px,6.05vw,87px);text-shadow:0 2px 18px #06192765}
+.ot .ot-land-hero p:not(.ot-intro-label) {color:#f0f7fc}
+.ot .ot-land-hero .ot-intro-trail {opacity:.34;bottom:16%;right:9%}
+.ot .ot-scene-browser {position:absolute;bottom:20px;right:clamp(18px,5.4vw,90px);display:grid;gap:5px;justify-items:end;z-index:3}
+.ot .ot-scene-browser small {color:#e1f0fb;font-size:11px;line-height:1.4;text-shadow:0 1px 2px #051d32}
+.ot .ot-scene-controls {
+  display:flex;gap:4px;padding:4px;align-items:center;background:#142f49;
+  border:1px solid #e3f2ff55;border-radius:999px;box-shadow:inset 0 1px 0 #fff2,0 6px 18px #05192d26;
+}
+.ot .ot-scene-controls button {
+  color:#eff8ff;border:1px solid transparent;background:none;border-radius:999px;min-height:39px;padding:5px 13px;
+  font:650 13px/1.35 var(--sans);white-space:nowrap;
+}
+.ot .ot-scene-controls button:hover {background:#e3f3ff25}
+.ot .ot-scene-controls button[aria-pressed=true] {color:#fff;background:var(--scene-active);border-color:#e3f2ff69;box-shadow:inset 0 1px 0 #fff3}
+.ot .ot-scene-controls button:focus-visible {outline-color:#fff;outline-offset:2px}
+.ot.ot-intro .ot-scene-controls .ot-scene-playback {
+  display:grid;place-items:center;
+  align-self:stretch;
+  min-width:44px;min-height:44px;padding:0;
+  margin-inline-start:2px;border-inline-start-color:#e3f2ff3b;
+}
+
+.ot .ot-land-destination {min-width:0;background:#163c4b}
+.ot .ot-land-destination picture {display:block;width:100%;height:100%}
+.ot .ot-land-destination img {object-position:56% 53%}
+.ot .ot-land-destination::after {background:linear-gradient(transparent 3%,#102838e3 98%)}
+.ot .ot-land-destination figcaption small {color:#ecf5f9;font-size:12px;font-weight:500}
+.ot .ot-demo-photo figcaption {
+  color:#f5faff;font-size:11px;background:#173749e4;box-shadow:inset 0 1px 0 #fff2;
+}
+.ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover {
+  min-height:268px;background:#142f48;
+}
+.ot-roadbook[data-view=overview] .ot-cover-identity {padding-inline-end:28px}
+.ot .ot-land-caption {font-size:11px;color:#ecf7fe;font-weight:550;letter-spacing:.04em;opacity:.88}
+.ot-roadbook .ot-forecast-mast:has(.ot-weather-art-note) {
+  position:relative;background:
+    linear-gradient(90deg,#eaf4fcef 0%,#e6f1fbe0 28%,#e5f1fa49 100%),
+    linear-gradient(0deg,#e2edf7a6,transparent 65%),
+    #dbeaf6 url('/art/landscape-snowband.webp') center 56% / cover no-repeat;
+}
+.ot .ot-weather-art-note {position:absolute;bottom:6px;right:14px;padding:3px 5px;background:#e9f3fbe6;color:#214968;border-radius:5px;font-size:11px}
+.ot .ot-forecast-temp {margin-bottom:14px;background:var(--land-glass);border:1px solid var(--land-stroke);border-radius:15px;box-shadow:var(--land-sheen)}
+
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-header {
+  background:var(--land-glass);box-shadow:inset 0 1px 0 #fff,0 7px 22px #15375410;
+}
+.ot-roadbook .ot-tabs,.ot .ot-result-actions {
+  background:var(--land-glass);border-color:var(--land-stroke);box-shadow:var(--land-sheen);
+}
+.ot-roadbook .ot-tabs {padding:5px;gap:4px}
+.ot .ot-result-actions {padding:5px}
+.ot .ot-result-actions .ot-lite:not(:hover) {box-shadow:none;background:transparent}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-primary,.ot .ot-start-secondary {
+  border-color:#174369;background:linear-gradient(180deg,#2e72b2,#19568c 56%,#174c7b);
+  box-shadow:inset 0 1px 0 #fff8,inset 0 -1px 1px #0d3854a8,0 4px 11px #153e642f;
+}
+.ot .ot-ed-panel-budget .ot-x-content,.ot .ot-intro-sample,.ot .ot-history-row,.ot .ot-x-ticket {
+  background:var(--land-card);border-color:var(--land-stroke);box-shadow:var(--land-sheen);
+}
+.ot-planning .ot-planner,.ot-settings-page .ot-settings {
+  background:var(--land-card);border-color:var(--land-stroke);border-radius:22px;
+  box-shadow:inset 0 1px 1px #fff,0 15px 35px #123d6615;
+}
+.ot .ot-x-ticket {border-radius:12px}
+.ot .ot-x-ticket.is-open .ot-day-ticket {background:#e9f4fc}
+.ot .ot-day-ticket:hover {background:#eff7fd}
+.ot .ot-x-ticket-panel {background:#fff}
+.ot .ot-spot-photo img {display:block}
+.ot .ot-x-spot {border-color:#d4e3ef}
+.ot .ot-home-form :is(input,select,textarea),.ot-settings .ot-field input {
+  background:#fcfdfe;border-color:#c9dae9;box-shadow:inset 0 1px 3px #163b5e0b;
+}
+
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .ot {
+    --land-glass:#f1f8fce4;
+    --land-stroke:#ccdfef;
+    --land-card:#fbfdffdf;
+  }
+  .ot:is(.ot-intro,.ot-planning,.ot-results) .ot-header,
+  .ot-roadbook .ot-tabs,.ot .ot-result-actions,.ot .ot-forecast-temp {
+    -webkit-backdrop-filter:blur(20px) saturate(145%);
+    backdrop-filter:blur(20px) saturate(145%);
+  }
+  .ot-planning .ot-planner,.ot-settings-page .ot-settings {
+    -webkit-backdrop-filter:blur(14px) saturate(118%);backdrop-filter:blur(14px) saturate(118%);
+  }
+}
+@media(max-width:690px) {
+  .ot .ot-land-hero h1 {font-size:clamp(32px,8.3vw,55px)}
+  .ot .ot-land-hero::before {
+    background:linear-gradient(90deg,#10283fd7 0%,#10283fb0 48%,#10283f66 100%),
+      linear-gradient(0deg,#0c293fe0,transparent 38%);
+  }
+  .ot .ot-land-hero .ot-intro-trail {bottom:22%;opacity:.36}
+  .ot .ot-scene-browser {right:auto;left:18px;bottom:15px;justify-items:start}
+  .ot .ot-scene-controls button {min-height:44px;padding-inline:10px}
+  .ot-roadbook .ot-tabs {gap:2px}
+  .ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover {min-height:226px}
+  .ot .ot-weather-art-note {right:9px}
+  .ot:is(.ot-planning,.ot-results) {
+    background:
+      radial-gradient(ellipse 94% 430px at 100% 110px,#c1ddf2ae,transparent 100%),
+      linear-gradient(180deg,#e7f1f9 0,#edf5fa 600px,#f6f9fc 1050px);
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ot .ot-land-picture.is-current {transition:opacity 950ms ease-in-out}
+  .ot .ot-scene-controls button {transition:background-color 150ms ease,color 150ms ease}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .ot {--land-glass:#f1f7fc;--land-card:#fff;--land-stroke:#91aeca}
+  .ot:is(.ot-intro,.ot-planning,.ot-results) .ot-header,
+  .ot-roadbook .ot-tabs,.ot .ot-result-actions,.ot .ot-forecast-temp,
+  .ot .ot-scene-controls,.ot .ot-land-hero .ot-start,
+  .ot-planning .ot-planner,.ot-settings-page .ot-settings { -webkit-backdrop-filter:none;backdrop-filter:none }
+}
+
+/* The cover runs behind the navigation. Blur only the controls, never the full bar. */
+.ot.ot-intro {
+  position:relative;
+  --scene-glass:#173752;
+  --scene-active:#30536d;
+  --scene-hover:#355a76;
+  --scene-rim:#d5eaff57;
+  --ot-glass-focus:#fff;
+}
+.ot.ot-intro .ot-header {
+  position:absolute;inset:0 0 auto;min-height:var(--intro-nav);
+  background:transparent;border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.ot.ot-intro .ot-header::before {
+  content:"";position:absolute;inset:0 0 -46px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#071c31b3 0%,#071c3166 43%,transparent 100%);
+}
+.ot.ot-intro .ot-logo { filter:drop-shadow(0 2px 5px #071c3175) }
+.ot.ot-intro .ot-header .ot-lite,
+.ot.ot-intro .ot-land-hero .ot-start {
+  color:#f8fcff;background:var(--scene-glass);border:1px solid var(--scene-rim);
+  box-shadow:inset 0 1px 0 #fff2,0 3px 12px #071c3126;
+  text-shadow:0 1px 3px #05182891;
+}
+.ot.ot-intro .ot-header .ot-lite[aria-current=page],
+.ot.ot-intro .ot-land-hero .ot-start {background:var(--scene-active);border-color:#e0f2ff80}
+.ot.ot-intro .ot-land-hero .ot-start {min-height:49px;padding-inline:22px}
+.ot.ot-intro .ot-header .ot-lite:hover,
+.ot.ot-intro .ot-land-hero .ot-start:hover,
+.ot.ot-intro .ot-scene-controls button:hover {background:var(--scene-hover);color:#fff}
+.ot.ot-intro .ot-demo-photo a:focus-visible,
+.ot.ot-intro .ot-intro-days button:focus-visible,
+.ot.ot-intro .ot-start-secondary:focus-visible {outline-color:#235d97}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .ot.ot-intro {
+    --scene-glass:#b3daf51c;
+    --scene-active:#c4eaff31;
+    --scene-hover:#c4eaff43;
+  }
+  .ot.ot-intro :is(.ot-header .ot-lite,.ot-land-hero .ot-start,.ot-scene-controls) {
+    -webkit-backdrop-filter:blur(12px) saturate(135%);
+    backdrop-filter:blur(12px) saturate(135%);
+  }
+  .ot.ot-intro .ot-scene-controls {background:#0c2a4145}
+}
+@media (max-width:690px) {
+  .ot.ot-intro .ot-land-hero .ot-intro-hero-copy {padding-block:calc(var(--intro-nav) + 27px) 111px}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .ot.ot-intro {
+    --scene-glass:#173752;
+    --scene-active:#315671;
+    --scene-hover:#395e7a;
+    --scene-rim:#d5eaff;
+  }
+  .ot.ot-intro :is(.ot-header .ot-lite,.ot-land-hero .ot-start,.ot-scene-controls) {
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  .ot.ot-intro .ot-scene-controls {background:#142f49}
+}
+@media (max-width:350px) {
+  .ot.ot-intro .ot-headInner {width:calc(100% - 24px)}
+  .ot.ot-intro .ot-logo .ot-wordmark {width:93px}
+}
+
+/* Keep map recalculation visible even when the underlying basemap is loaded. */
+.ot .ot-map-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+.ot .ot-map-feedback{color:#385773;font-size:12px}
+@media(max-width:690px){
+  .ot .ot-map-actions{justify-content:flex-start}
+  .ot .ot-map-actions :is(button){min-height:44px}
+  .ot .ot-map-feedback{flex:1 0 100%}
+}

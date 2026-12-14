@@ -1,0 +1,261 @@
+/* Travel planner and reading workspace */
+.ot:is(.ot-planning,.ot-results) {
+  --ocean:#10649b;
+  --ink:#142f47;
+  --rule:#dfe6eb;
+  background:#f5f7f8;
+}
+.ot .trip-menu {display:none}
+.ot .trip-skip {position:fixed;z-index:50;top:8px;left:8px;padding:12px 16px;border-radius:10px;transform:translateY(-160%);background:white;color:var(--ocean)}
+.ot .trip-skip:focus {transform:none}
+.ot:is(.ot-planning,.ot-results) .ot-header .ot-logo {display:flex;align-items:center;min-height:44px}
+.ot:is(.ot-planning,.ot-results) [tabindex="-1"]:focus-visible {outline:2px solid #156494;outline-offset:-2px}
+.ot:is(.ot-planning,.ot-results) .ot-header {
+  position:relative; z-index:12; background:white; box-shadow:none; border:0;
+}
+.ot:is(.ot-planning,.ot-results) .ot-header .ot-headInner {
+  width:min(1080px,92%);max-width:none;margin:auto;padding:0;min-height:68px;
+}
+.ot:is(.ot-planning,.ot-results) .ot-header .ot-head-end .ot-lite {
+  display:inline-flex;gap:7px;align-items:center;font-size:14px;min-height:44px
+}
+.ot .ot-header .anticon {font-size:16px}
+.ot .journey {--page:min(1080px,92%);--inset:clamp(24px,3vw,40px)}
+.journey-banner {position:relative;height:clamp(300px,27vw,440px);overflow:hidden;background:#c6e4ef}
+.journey-banner img {width:100%;height:100%;object-fit:cover;object-position:50% 36%;display:block}
+.journey-copy {position:absolute;inset:12% 0 auto;width:var(--page);margin:auto;color:#102f48}
+.journey-copy span {display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.09em}
+.journey-copy span::before {content:'';width:30px;height:3px;background:#c84924}
+.journey-copy h1 {margin-top:12px;font:800 clamp(40px,4.1vw,65px)/1.2 var(--serif);letter-spacing:-.04em;color:inherit}
+.journey-body {position:relative;width:var(--page);margin:-76px auto 0;padding-bottom:64px}
+.journey-paper {background:white;border-radius:24px;padding:28px var(--inset) 22px;box-shadow:0 12px 40px #14395512,0 1px 4px #1439550a}
+.journey .ot-home-form {display:grid;grid-template-columns:1.07fr 1fr;--form-tint:#eaf5fc;--form-border:#cfdce4;--trip-field-height:48px}
+.journey .ot-home-form :is(.ot-form-cities,.ot-form-preferences) {min-width:0;align-content:start;border-top:0;margin:0;padding:0}
+.journey .ot-home-form .ot-form-cities {padding-right:var(--inset)}
+.journey .ot-home-form .ot-form-preferences {padding-left:var(--inset);border-left:1px solid var(--rule);gap:12px}
+.ot .journey :is(.ot-home-form,.ot-history) h2 {display:flex;align-items:center;gap:10px;font:700 21px/1.4 var(--sans);color:var(--ink);margin:0}
+.journey h2 .anticon {color:var(--ocean);font-size:22px}
+.journey .ot-form-cities h2:first-child {margin-bottom:16px}
+.journey .ot-home-form .ot-trip-fields {grid-template-columns:minmax(0,1fr) minmax(140px,1fr) 124px}
+.journey .ot-home-form .ot-extra-city {grid-template-columns:1fr 132px}
+.journey .ot-home-form .ot-stepper {grid-template-columns:44px minmax(0,1fr) 44px}
+.journey .ot-home-form details {display:block;padding:0;margin:0;min-width:0}
+.journey .ot-home-form summary {display:flex;align-items:center;list-style:none;cursor:pointer;gap:8px;min-height:48px;font-size:14px;font-weight:650}
+.journey summary::-webkit-details-marker {display:none}
+.journey summary :is(small,span:nth-child(2):not(.anticon)) {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:400;color:#617387}
+.journey summary .anticon-down {margin-left:auto;font-size:13px;color:#496981;transition:transform .2s}
+.journey details[open] summary .anticon-down {transform:rotate(180deg)}
+.journey .ot-form-city .ot-booking-row {margin-top:6px}
+.journey .ot-booking-row .ot-place-picker>label {font-size:13px;color:#4c6578;margin-bottom:6px}
+.journey .ot-booking-row[open] {padding-bottom:6px}
+.journey .ot-booking-row .ot-place-picker>input {margin:0;height:46px}
+.journey .ot-home-form .ot-add-city {display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;width:100%;min-height:44px;margin:12px 0 4px;border:1px dashed #a6bfd0;background:#f7fbfe}
+.journey .ot-home-form .ot-agent-constraints>div {grid-template-columns:repeat(2,minmax(0,1fr))}
+.journey .ot-home-form .ot-constraint-check input {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ocean)}
+.journey .ot-option-field {padding:0;margin:0;border:none;min-width:0}
+.journey .ot-home-form .ot-option>span {min-height:44px;font-size:14px}
+.journey .ot-home-form .ot-option>span::before {display:none}
+.journey .ot-home-form .ot-extra-prefs {border-block:1px solid var(--rule)}
+.journey .ot-home-form .ot-interest {min-height:44px}
+.journey .ot-home-form .ot-chip-list {margin-bottom:12px}
+.journey-actions {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-top:24px;padding-top:22px;border-top:1px solid var(--rule)}
+.journey-actions .ot-plan-total {display:flex;align-items:center;gap:14px;font-size:16px}
+.journey-actions .ot-plan-total b {font-size:22px}
+.journey-actions .ot-plan-total small {font-size:14px}
+.ot .journey-actions .ot-primary {display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:0 30px;min-height:52px;background:var(--ocean);border:0;border-radius:13px;font-size:16px;font-weight:700}
+.ot .journey .ot-history {margin:38px auto 0;padding:0;background:none;border:none}
+.ot .journey .ot-history h2 {margin-bottom:16px}
+.ot .journey .ot-history-row {border:1px solid var(--rule);background:white;box-shadow:none;border-radius:14px;min-height:80px}
+@media(max-width:959px){
+  .ot .journey {--page:min(680px,92%)}
+  .journey .ot-home-form {grid-template-columns:100%;gap:12px}
+  .journey .ot-home-form .ot-form-cities {padding:0}
+  .journey .ot-home-form .ot-form-preferences {padding:12px 0 0;border:0;border-top:1px solid var(--rule)}
+  .journey-actions {margin:0}
+}
+@media(max-width:690px){
+  .ot:is(.ot-planning,.ot-results) .ot-header .ot-headInner {min-height:56px}
+  .ot:is(.ot-planning,.ot-results) .ot-header .trip-menu {display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--ink)}
+  .ot .trip-menu .anticon {font-size:21px}
+  .ot:is(.ot-planning,.ot-results) .ot-header .ot-head-end {display:none}
+  .ot:is(.ot-planning,.ot-results) .ot-header .ot-head-end.expanded {display:grid;position:absolute;top:100%;right:4%;background:white;border-radius:14px;box-shadow:0 8px 32px #102e4826;padding:10px;min-width:172px}
+  .ot .journey {--page:calc(100% - 24px);--inset:clamp(14px,4.5vw,22px)}
+  .journey-banner {height:clamp(180px,49vw,280px)}
+  .journey-copy {top:11%;padding-inline:10px}
+  .journey-copy span {font-size:12px;gap:6px}
+  .journey-copy span::before {width:18px;height:2px}
+  .journey-copy h1 {margin-top:6px;font-size:clamp(24px,6.6vw,36px)}
+  .journey-body {margin-top:-20px}
+  .journey-paper {padding:22px var(--inset) 0;border-radius:20px}
+  .ot .journey :is(.ot-home-form,.ot-history) h2 {font-size:19px}
+  .journey .ot-home-form .ot-trip-fields:not(.ot-extra-city),.journey .ot-home-form .ot-extra-city {grid-template-columns:minmax(0,1fr) minmax(120px,42%)}
+  .journey .ot-home-form .ot-trip-fields:not(.ot-extra-city) .ot-city-field {grid-column:1/-1}
+  .journey .ot-home-form .ot-date-copy {font-size:14px}
+  .journey .ot-home-form .ot-agent-constraints input:not([type=checkbox]) {font-size:16px;min-height:44px}
+  .journey .ot-home-form .ot-option>span {font-size:13px}
+  .journey .ot-home-form .ot-city-remove {min-height:44px}
+  .journey-actions {position:sticky;bottom:0;z-index:4;background:white;padding:12px var(--inset) max(12px,env(safe-area-inset-bottom));margin-inline:calc(-1 * var(--inset));border-radius:0 0 20px 20px;box-shadow:0 -8px 18px #172f4907}
+  .journey-actions .ot-plan-total {display:block;font-size:14px}
+  .journey-actions .ot-plan-total .anticon {display:none}
+  .journey-actions .ot-plan-total small {display:block;font-size:11px}
+  .ot .journey-actions .ot-primary {padding:0 16px;gap:8px;font-size:15px;min-height:48px}
+  .journey :is(input,textarea,button,summary) {scroll-margin-bottom:105px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .journey-copy {animation:arrive .55s ease-out}
+  @keyframes arrive {from {opacity:0;translate:0 10px}}
+  .journey :is(button,.ot-option>span) {transition:background .18s,transform .18s}
+  .journey button:active {transform:scale(.98)}
+  .journey .ot-history-row:hover {transform:translateY(-2px)}
+}
+
+/* The view switch and day picker stay within reach on long itineraries. */
+.ot.ot-results .ot-roadbook {--nav-h:62px;--tools-h:68px;padding-top:4px}
+.ot .ot-roadbook .ot-back {display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0}
+.ot .ot-roadbook .ot-result-title .ot-result-actions button {min-height:44px;display:inline-flex;align-items:center;gap:7px}
+.book-nav,.book-tools {display:flex;align-items:center;background:#f5f7f8;position:sticky}
+.book-nav {top:0;z-index:9;height:var(--nav-h);border-bottom:1px solid #d3dfe6;gap:14px;margin:6px 0 16px}
+.book-nav button {display:flex;align-items:center;justify-content:center;gap:8px;position:relative;height:100%;padding:0 16px;border:0;color:#516478;background:none;font-weight:600}
+.book-nav button:hover,.book-nav button[aria-pressed=true] {color:var(--ocean)}
+.book-nav button[aria-pressed=true]::after {content:'';position:absolute;inset:auto 8px -1px;height:3px;border-radius:3px;background:currentColor}
+.book-nav button .anticon {font-size:19px}
+.book-nav small {font-size:10px}
+.book-short {display:none}
+.book-tools {height:var(--tools-h);gap:12px;top:var(--nav-h);z-index:6}
+.book-tools h2 {font:700 24px/1.2 var(--sans);margin-right:auto}
+.book-picker {position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;height:44px;padding:0 12px;background:white;border:1px solid #cbdbe5;border-radius:10px;font-size:14px;white-space:nowrap}
+.book-picker .anticon {font-size:12px;color:#496981}
+.book-picker select {position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
+.book-picker:focus-within {outline:2px solid var(--ocean);outline-offset:2px}
+.ot .book-tools .ot-primary {background:var(--ocean);border-radius:10px;border:0;min-height:44px;display:inline-flex;align-items:center;gap:5px}
+.ot .ot-roadbook .ot-over-main {min-width:0}
+.ot .ot-roadbook .ot-over {margin-top:-16px}
+.ot .ot-roadbook .ot-mapcard {scroll-margin-top:calc(var(--nav-h) + 8px)}
+.ot-roadbook .ot-over :is(button,textarea,input,summary,.ot-x-ticket) {scroll-margin-top:calc(var(--nav-h) + var(--tools-h) + 8px)}
+.ot .ot-roadbook .ot-x-ticket {background:#fff;border:1px solid var(--rule);box-shadow:0 2px 4px #15345306;border-radius:16px}
+.ot .ot-roadbook .ot-x-ticket .ot-day-ticket {grid-template-columns:100px minmax(0,1fr) 44px;min-height:104px;outline-offset:-4px}
+.ot .ot-roadbook .ot-ticket-date {gap:5px;border-color:#c6d7e1;background:#eef5f9;color:#205c81}
+.ot .ot-roadbook .ot-ticket-date::before,.ot .ot-roadbook .ot-ticket-date::after {background:#f5f7f8}
+.ot .ot-roadbook .ot-ticket-date b {display:flex;align-items:baseline;gap:4px;font:700 24px/1.1 var(--sans)}
+.ot .ot-roadbook .ot-ticket-date em {font:700 11px var(--sans);letter-spacing:.04em}
+.ot .ot-roadbook .ot-ticket-date time {font-size:13px}
+.ot .ot-roadbook .ot-x-ticket.is-open .ot-ticket-date {background:#dfedf7;color:#235677;border-color:#97bfd9}
+.ot .ot-roadbook .ot-x-ticket.is-open .ot-ticket-date time {color:inherit}
+.ot .ot-roadbook .ot-x-ticket.is-open .ot-day-ticket {background:#f2f8fb}
+.ot .ot-roadbook .ot-ticket-summary {padding:14px 18px;gap:5px}
+.ot .ot-roadbook .ot-ticket-summary strong {font-size:18px}
+.ot .ot-roadbook .ot-ticket-summary>span {line-height:1.6;color:#354e63}
+.ot .ot-roadbook .ot-ticket-summary small {font-size:13px}
+.ot .ot-roadbook .ot-day-tickets {gap:12px}
+.book-notes,.book-notes aside {display:grid;gap:14px;min-width:0}
+.ot .ot-roadbook .book-notes .ot-check {display:flex;flex-direction:column;align-items:flex-start;gap:10px;border-radius:16px;padding:20px;background:#fff;border:1px solid var(--rule);box-shadow:none;overflow-wrap:anywhere}
+.ot .ot-roadbook .book-notes .ot-check:has(.ot-warn) {background:#fff9eb;border-color:#f2e6cc}
+.ot .ot-roadbook .book-notes .ot-check p {font-size:14px;line-height:1.8}
+.ot .ot-roadbook .book-notes .ot-check h3 {font-size:17px}
+@media(min-width:960px){
+  .ot .ot-roadbook .ot-over:has(.book-notes) {grid-template-columns:minmax(0,1fr) 28%;gap:24px}
+  .book-notes {margin-top:var(--tools-h)}
+}
+@media(max-width:760px){
+  .ot.ot-results .ot-roadbook {--nav-h:64px;--tools-h:62px}
+  .book-nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+  .book-nav button {padding:0;flex-direction:column;gap:3px;font-size:13px;outline-offset:-3px}
+  .book-short {display:block}
+  .book-long,.book-nav small {display:none}
+  .book-tools {gap:8px}
+  .book-tools h2 {font-size:18px}
+  .book-picker {padding-inline:9px;gap:6px}
+  .ot .book-tools .ot-primary {padding:0 10px;font-size:13px}
+  .ot .ot-roadbook .ot-x-ticket .ot-day-ticket {grid-template-columns:72px minmax(0,1fr) 30px;min-height:92px}
+  .ot .ot-roadbook .ot-ticket-summary {padding:12px 6px 12px 12px;gap:3px}
+  .ot .ot-roadbook .ot-ticket-summary strong {font-size:16px}
+  .ot .ot-roadbook .ot-ticket-summary>span {font-size:14px}
+  .ot .ot-roadbook .ot-ticket-date b {font-size:20px;gap:3px}
+  .ot .ot-roadbook .ot-ticket-date time,.ot .ot-roadbook .ot-ticket-summary small {font-size:12px}
+  .ot .ot-roadbook :is(.ot-day-actions button,.ot-daypills button,.ot-map-leg-action,.ot-map-jump,.ot-map-actions button,.ot-x-budget-line>button) {min-height:44px}
+  .ot .ot-roadbook .ot-x-ticket-panel .ot-x-spotcopy p {font-size:15px;line-height:1.75}
+  .ot .ot-roadbook .ot-daypills {display:flex;overflow-x:auto;flex-wrap:nowrap;max-width:100%;scrollbar-width:thin}
+  .ot .ot-roadbook .ot-daypills button {flex:none}
+}
+@media(max-width:360px){
+  .book-tools h2 {font-size:16px}
+  .ot .book-tools button .anticon {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .book-nav button,.ot-day-ticket {transition:background .2s,color .2s}
+  .book-nav button:active {transform:scale(.96)}
+}
+
+/* Shared control feedback */
+.journey .city-entry {position:relative;display:flex;align-items:center;min-width:0}
+.journey .city-entry .anticon {position:absolute;left:13px;font-size:17px;color:#52748a}
+.journey .ot-home-form .ot-city-field .city-entry input {margin:0;padding-left:38px;min-width:0}
+.journey .ot-home-form :is(.city-entry input,.ot-departure-field .ot-date-control,.ot-trip-field .ot-stepper,.ot-place-picker input,textarea) {
+  border-radius:12px;border-color:#cfdae2;background:#f8fafc;height:48px
+}
+.journey .ot-home-form .ot-trip-notes textarea {height:auto;min-height:72px;margin-top:7px}
+.journey .ot-home-form :is(.ot-city-field .city-entry input:focus,.ot-date-control:focus-within,.ot-trip-field .ot-stepper:focus-within,.ot-place-picker input:focus,textarea:focus) {
+  border-color:var(--ocean);outline:0;background:white;box-shadow:0 0 0 4px #1374ae19
+}
+.journey .ot-home-form .ot-departure-field .ot-date-control input:focus-visible {opacity:1;background:white;color:var(--ink);padding:0 6px;outline-offset:-2px}
+.journey .ot-home-form .ot-stepper {align-items:center}
+.journey .ot-home-form .ot-stepper input[type=number] {font-size:17px;font-weight:650;background:transparent;outline:none}
+.journey .ot-home-form .ot-stepper button {display:grid;place-items:center;height:44px;position:relative;isolation:isolate;font-size:15px;color:var(--ocean)}
+.journey .ot-stepper button::before {content:'';position:absolute;inset:6px;z-index:-1;border:1px solid #d9e4eb;background:white;border-radius:9px;box-shadow:0 2px 3px #1734510a}
+.journey .ot-stepper button:disabled {opacity:.4;cursor:default}
+.journey .ot-form-city+.ot-form-city {margin-top:12px}
+.journey .ot-home-form .ot-option>span {position:relative;border-radius:11px;color:#405569;background:#f7f9fb;border-color:transparent}
+.journey .ot-home-form .ot-option-group--transport .ot-option>span {flex-direction:column;gap:5px;min-height:72px}
+.journey .ot-option .choice-check {position:absolute;top:7px;right:7px;color:var(--ocean);font-size:14px}
+.journey .ot-home-form .ot-option input:checked+span {color:#0b5889;background:#e9f5fd;border-color:#2377aa;box-shadow:none}
+.journey .ot-home-form .ot-interest {border-radius:22px;padding-inline:14px}
+.journey .ot-home-form .ot-interest[aria-pressed=true] {background:var(--ocean);border-color:var(--ocean);color:white}
+.ot .journey .journey-actions .ot-primary {box-shadow:0 5px 13px #155f912b, inset 0 1px 0 #ffffff38}
+.journey-actions .ot-plan-total>.anticon {font-size:20px;color:var(--ocean)}
+.ot .journey .ot-history .ot-history-row {padding:0;border-radius:16px;--ticket-edge:#f5f7f8}
+.ot .journey .ot-history .ot-history-row .ot-open {background:#edf5fa;color:#105781;gap:8px;border-radius:0 16px 16px 0}
+.ot .journey .ot-history .ot-ticket-details {min-width:0;overflow-wrap:anywhere}
+.ot .journey .ot-history .ot-empty-copy {background:none;padding:12px 0;border:none}
+.ot .ot-roadbook .ot-ticket-summary .book-count {display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:500;color:#566d7d;vertical-align:middle}
+.ot .ot-roadbook .ot-ticket-arrow {display:grid;place-items:center;width:30px;height:30px;align-self:center;border-radius:50%;background:#f1f6f9;color:var(--ocean)}
+.ot .ot-roadbook .is-open .ot-ticket-arrow {background:#dceef8}
+.ot .ot-roadbook .ot-x-ticket-panel .ot-x-spot {border:1px solid #e0e8ed;background:#fff;border-radius:15px;padding:14px;gap:16px;box-shadow:0 3px 10px #1f436209}
+.ot .ot-roadbook .ot-x-ticket-panel .ot-x-spotcopy h3 {font-size:18px;line-height:1.45}
+.ot .ot-roadbook .ot-x-ticket-panel .ot-x-spotArt {border-radius:11px}
+.ot .ot-roadbook .book-continue {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;background:#edf6fc;border:0;color:#115987;font-weight:650;border-radius:12px;margin-block:12px}
+.ot .ot-roadbook :is(.editor-actions,.editor-head,.editor-replace,.ot-day-actions) button,.ot .ot-roadbook .editor-body select {min-height:44px;border-radius:10px}
+@media(max-width:760px){
+  .ot .ot-roadbook .ot-x-ticket .ot-day-ticket {grid-template-columns:70px minmax(0,1fr) 38px}
+  .ot .ot-roadbook .ot-x-ticket-panel .ot-x-spot {padding:10px;gap:10px}
+  .book-nav button[aria-pressed=true]::after {display:none}
+  .book-nav::after {content:'';position:absolute;bottom:-1px;height:3px;border-radius:3px;background:var(--ocean)}
+}
+@media(max-width:690px){
+  .ot .journey .ot-history {padding-inline:10px}
+  .ot .journey .ot-history .ot-ticket-details {padding:14px}
+  .ot .journey .ot-history .ot-history-row .ot-open {padding:0 12px}
+  .journey .ot-home-form .ot-option-group--transport .ot-option>span {min-height:66px}
+  .journey .ot-home-form .ot-departure-field .ot-date-control {padding-inline:7px}
+  .journey .ot-home-form .ot-option .choice-check {top:5px;right:5px;font-size:12px}
+  .journey-paper:has(.ot-plan-progress) {padding-bottom:20px}
+}
+@media(hover:hover){
+  .journey .ot-home-form .ot-option:hover>span,.journey .ot-home-form .ot-add-city:hover,.ot .ot-roadbook .book-continue:hover {background:#e7f2fa;border-color:#a6c8df}
+  .ot .ot-roadbook .ot-x-ticket:not(.is-open):hover,.ot .journey .ot-history .ot-history-row:hover {border-color:#a6c7da;box-shadow:0 5px 14px #183c5910}
+  .journey .ot-home-form .ot-stepper button:hover:not(:disabled)::before {background:#e3f2fc}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes choice-pop {from {transform:scale(.6);opacity:.25} 70% {transform:scale(1.1)}}
+  @keyframes field-enter {from {transform:translateY(-5px);opacity:.3}}
+  .journey .choice-check,.journey .ot-plan-total b {display:inline-block;animation:choice-pop .25s ease-out}
+  .journey .new-stop,.journey details[open]>:not(summary),.journey .ot-fixed-row,.ot .ot-head-end.expanded,
+  .ot-roadbook :is(.editor-body,.editor-preview,.ot-notes-editor,.ot-x-budget-line ul) {animation:field-enter .22s ease-out}
+  .journey .ot-home-form :is(input,.ot-date-control,.ot-stepper,textarea,.ot-option>span),
+  .ot .ot-roadbook :is(.ot-x-ticket,.ot-ticket-date,.ot-primary,.ot-lite,.book-continue) {transition:border-color .18s,background-color .18s,box-shadow .18s,transform .18s}
+  .book-nav::after,.journey-actions .anticon-arrow-right,.book-continue .anticon {transition:transform .26s cubic-bezier(.2,.7,.25,1)}
+  .journey-actions button:hover .anticon-arrow-right,.book-continue:hover .anticon {transform:translateX(4px)}
+  .ot .ot-roadbook :is(.ot-primary,.ot-lite,.book-continue):active,.journey .ot-option:active>span {transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){
+  .journey summary .anticon-down,.ot .ot-roadbook .ot-ticket-arrow {transition:none}
+}

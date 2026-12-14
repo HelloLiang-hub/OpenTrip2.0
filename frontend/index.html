@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/art/opentrip-favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/art/opentrip-favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef5fa" />
+  <meta name="description" content="选好目的地和日期，把景点、路线与预算整理成一份可按天阅读的旅行路书。" />
+  <meta name="page-type" content="software" />
+  <meta name="site-kind" content="software" />
+  <meta property="og:site_name" content="OpenTrip 旅行路书" />
+  <title>OpenTrip 旅行路书</title>
+</head>
+
+<body>
+  <div id="app"></div>
+  <script type="text/javascript">
+    // 高德 JS API 2.0 的安全密钥。构建时由 VITE_AMAP_SECURITY_JS_CODE 注入。
+    // 这里使用非 Vite %ENV% 格式占位符，避免变量未配置时触发 Vite warning。
+    window._AMapSecurityConfig = {
+      securityJsCode: '__AMAP_SECURITY_JS_CODE__'
+    }
+  </script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>

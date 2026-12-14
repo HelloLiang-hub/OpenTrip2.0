@@ -1,0 +1,303 @@
+/* A small web control system: filled for primary, outlined for secondary, plain for navigation. */
+.ot {
+  --web-ink:#173b5b;
+  --web-muted:#4b647a;
+  --web-edge:#cbdbe8;
+  --web-accent:#245d92;
+  --web-surface:#fcfeff;
+  --web-hover:#eaf4fb;
+  --web-radius:8px;
+}
+.ot :is(.ot-primary,.ot-lite,.ot-start,.ot-link,.ot-mini-edit,.ot-add-city) {
+  border-radius:var(--web-radius);letter-spacing:0;
+}
+.ot:is(.ot-intro,.ot-results,.ot-planning) .ot-primary,.ot .ot-start.ot-start-secondary {
+  background:#245d92;border:1px solid #245d92;color:#fff;box-shadow:none;
+}
+.ot:is(.ot-intro,.ot-results,.ot-planning) .ot-primary:hover,.ot .ot-start.ot-start-secondary:hover {
+  background:#194c79;border-color:#194c79;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-lite {
+  background:var(--web-surface);border:1px solid var(--web-edge);color:var(--web-ink);box-shadow:none;
+}
+.ot:is(.ot-planning,.ot-results,.ot-intro) .ot-lite:hover {background:var(--web-hover);color:var(--web-ink)}
+.ot .ot-add-city,.ot .ot-mini-edit {box-shadow:none}
+.ot .ot-head-end .ot-lite,.ot.ot-intro .ot-header .ot-lite {
+  min-height:36px;background:transparent;border:1px solid transparent;border-radius:6px;box-shadow:none;
+  padding-inline:10px;text-shadow:none;
+}
+.ot .ot-head-end .ot-lite:is(:hover,[aria-current=page]) {background:#e6f1f9;color:#153c60;border-color:transparent}
+.ot.ot-intro .ot-header .ot-lite {color:#f4faff;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 1px 2px #122d43}
+.ot.ot-intro .ot-header .ot-lite:is(:hover,[aria-current=page]) {background:#c2e3fb24;color:white;border-color:#daf1ff40}
+.ot.ot-intro .ot-land-hero .ot-start {
+  border-radius:var(--web-radius);box-shadow:none;min-height:46px;
+}
+.ot.ot-intro .ot-scene-controls,.ot.ot-intro .ot-scene-controls button {border-radius:var(--web-radius);box-shadow:none}
+.ot .ot-result-actions {gap:8px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.ot .ot-result-actions .ot-lite:not(:hover) {background:var(--web-surface)}
+.ot .ot-roadbook[data-view=overview] .ot-result-actions .ot-lite {background:#edf7fbd9;border-color:#ecfaff94}
+.ot .ot-roadbook[data-view=overview] .ot-result-actions .ot-lite:hover {background:white}
+.ot-roadbook .ot-tabs {
+  width:100%;gap:clamp(6px,1.3vw,18px);padding:0;margin:17px 0 22px;
+  border:0;border-bottom:1px solid var(--web-edge);border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.ot-roadbook .ot-tabs button {
+  border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--web-muted);
+  padding:7px 9px;min-height:44px;box-shadow:none;font-size:14px;
+}
+.ot-roadbook .ot-tabs button:hover {background:#eaf4fb;box-shadow:none}
+.ot-roadbook .ot-tabs button[aria-pressed=true] {
+  border:0;border-bottom:2px solid var(--web-accent);border-radius:0;background:none;color:var(--web-accent);box-shadow:none;
+}
+.ot-roadbook .ot-daypills,.ot .ot-intro-days {
+  padding:0;gap:4px;border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+.ot-roadbook .ot-daypills button,.ot .ot-intro-days button {border-radius:6px;padding-inline:9px;box-shadow:none}
+.ot-roadbook .ot-daypills button[aria-pressed=true],.ot .ot-intro-days button[aria-pressed=true] {
+  background:#e5f2fc;border:1px solid #b8d6ee;color:#204d74;box-shadow:none;
+}
+.ot .ot-planner-heading {margin-bottom:18px}
+.ot .ot-planner-heading h1 {margin-bottom:0}
+.ot .ot-settings-heading h1 {margin-bottom:0}
+.ot-roadbook .ot-ed-panel-budget .ot-x-panelhead,.ot-roadbook .ot-days-header {margin-bottom:12px}
+
+/* Route workbench: aligned list and map on desktop; one column on phones. */
+.ot-roadbook .ot-map-workspace .ot-mapcard {background:var(--web-surface);border:1px solid var(--web-edge)}
+.ot .ot-map-toolbar {
+  display:grid;grid-template-columns:auto minmax(92px,1fr) auto;align-items:center;
+  gap:10px 20px;padding:12px 16px;border-bottom:1px solid var(--web-edge);
+}
+.ot .ot-map-toolbar h2 {font-size:19px;letter-spacing:-.025em;color:var(--web-ink)}
+.ot .ot-map-toolbar .ot-daypills {margin:0;display:flex;flex-wrap:wrap}
+.ot .ot-map-actions {gap:8px;align-items:center}
+.ot .ot-map-feedback {padding:8px 16px;border-bottom:1px solid var(--web-edge);background:#f3f8fc}
+.ot .ot-map-split {
+  display:grid;grid-template-columns:minmax(250px,29%) minmax(0,1fr);
+  grid-template-areas:"route surface";align-items:stretch;
+  --workspace-height:clamp(440px,65vh,660px);
+}
+.ot .ot-map-sidebar {
+  grid-area:route;display:flex;flex-direction:column;min-width:0;height:var(--workspace-height);
+  border-right:1px solid var(--web-edge);background:#fcfeff;
+}
+.ot .ot-map-list-head {
+  min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;
+  padding:8px 13px;border-bottom:1px solid var(--web-edge);
+}
+.ot .ot-map-list-head h3 {font-size:15px;font-weight:720}
+.ot .ot-map-list-head small {font-size:12px;color:var(--web-muted)}
+.ot .ot-map-list-head .ot-link {padding:4px;color:var(--web-accent);background:transparent;border-color:transparent}
+.ot .ot-map-list-head .ot-link:hover {background:var(--web-hover)}
+.ot .ot-map-stations {
+  --rail-x:21px;
+  --rail-node-y:22px;
+  margin:0;padding:10px 11px 14px;list-style:none;overflow:auto;min-height:0;
+}
+.ot .ot-map-station {position:relative;isolation:isolate;margin:0;padding:0}
+.ot .ot-map-station-body {display:flow-root;position:relative}
+.ot .ot-map-station:not(:last-child) .ot-map-station-body::before,
+.ot .ot-map-hop::before {
+  content:"";position:absolute;left:var(--rail-x);bottom:0;
+  border-left:1px dashed #a8c7e0;z-index:1;pointer-events:none;
+}
+.ot .ot-map-station:not(:last-child) .ot-map-station-body::before {
+  top:var(--rail-node-y);bottom:-1px;
+}
+.ot .ot-map-stop {
+  display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;
+  width:100%;min-height:44px;padding:9px 8px 8px;text-align:left;color:var(--web-ink);
+  background:transparent;border:1px solid transparent;border-radius:8px;position:relative;
+}
+.ot .ot-map-stop:hover {background:#f3f8fc}
+.ot .ot-map-station.is-active .ot-map-stop {background:#eaf4fc;border-color:#a4c8e4}
+.ot .ot-map-stop:focus-visible {outline-offset:-2px}
+.ot .ot-map-stop-index {
+  position:relative;z-index:2;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+  border:1px solid #b8d4e9;background:#fff;color:#2d628b;font-size:12px;font-weight:730;
+}
+.ot .ot-map-station.is-active .ot-map-stop-index {border-color:#276798;background:#2c6c9e;color:#fff;box-shadow:0 0 0 2px #eaf4fc}
+.ot .ot-map-stop-copy {min-width:0;overflow-wrap:anywhere;padding-top:2px}
+.ot .ot-map-stop-copy strong,.ot .ot-map-stop-copy small {display:block}
+.ot .ot-map-stop-copy strong {font-size:14px;font-weight:700;line-height:1.42}
+.ot .ot-map-stop-copy small {font-size:12px;color:var(--web-muted);line-height:1.4;margin-top:2px}
+.ot .ot-map-stop-hotel {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ot .ot-map-hop {position:relative;min-height:24px;padding:2px 8px 3px 44px;color:var(--web-muted)}
+.ot .ot-map-hop::before {top:0;bottom:calc(-1 * var(--rail-node-y))}
+.ot .ot-map-station:not(:last-child) .ot-map-station-body.is-traced::before,
+.ot .ot-map-hop.is-traced::before {border-left:2px dashed #397eae;left:calc(var(--rail-x) - .5px)}
+.ot .ot-map-hop-meta {display:flex;flex-wrap:wrap;gap:2px 5px;font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums}
+.ot .ot-map-hop-empty,.ot .ot-map-hop-detail {font-size:12px;line-height:1.4}
+.ot .ot-map-hop-detail {display:block;overflow-wrap:anywhere}
+.ot .ot-map-hop.is-traced .ot-map-hop-meta {font-weight:700;color:#245d92}
+.ot .ot-map-sr {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0;
+}
+.ot-roadbook .ot-map-workspace .ot-map-inset {
+  grid-area:surface;min-width:0;position:relative;border:0;margin:0;
+}
+.ot-roadbook .ot-map-workspace :is(.ot-map-frame,.ot-map-canvas,.ot-route-sketch) {height:var(--workspace-height)}
+@media (max-width:720px) {
+  .ot .ot-map-toolbar {grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 12px}
+  .ot .ot-map-toolbar h2 {font-size:17px}
+  .ot .ot-map-toolbar .ot-daypills {grid-column:1/-1;grid-row:2}
+  .ot .ot-map-split {
+    --workspace-height:clamp(292px,47svh,420px);
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"surface" "route";
+  }
+  .ot .ot-map-sidebar {height:auto;border-right:0;border-top:1px solid var(--web-edge)}
+  .ot .ot-map-stations {max-height:min(38vh,300px)}
+  .ot .ot-map-list-head .ot-link,.ot .ot-map-actions button {min-height:44px}
+}
+@media (max-width:690px) {
+  .ot-roadbook .ot-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3px}
+  .ot-roadbook .ot-tabs button {font-size:13px;padding-inline:3px}
+  .ot .ot-head-end .ot-lite,.ot.ot-intro .ot-header .ot-lite {min-height:44px;padding-inline:5px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ot .ot-map-stop,.ot-roadbook .ot-tabs button {transition:background-color 140ms ease,color 140ms ease}
+}
+
+.ot .ot-map-stop-retry {margin:0 0 5px 44px;padding:2px 5px;border:0;background:transparent;color:var(--web-accent);font-size:12px}
+.ot .ot-map-stop-retry:hover {text-decoration:underline}
+@media(max-width:690px){.ot .ot-map-stop-retry{min-height:44px}}
+
+.ot .ot-place-picker {position:relative;min-width:0;flex:1}
+.ot .ot-place-picker input {width:100%;box-sizing:border-box}
+.ot .ot-place-picker > label {display:block;margin-bottom:4px}
+.ot .ot-place-picker > .ot-form-hint {display:block;margin-top:3px}
+.ot .ot-place-results {position:absolute;z-index:12;inset:calc(100% - 14px) 0 auto;background:#fff;border:1px solid #cbdfef;border-radius:9px;box-shadow:0 12px 26px #173d5c25;overflow:hidden}
+.ot .ot-stop-tool-panel .ot-place-results {position:static;margin-top:5px;box-shadow:none}
+.ot .ot-place-results ul,.ot .ot-nearby-results {list-style:none;padding:0;margin:0}
+.ot .ot-place-results ul {max-height:240px;overflow:auto}
+.ot .ot-place-results p,.ot .ot-stop-tool-panel p {color:#46637d;font-size:12px;padding:8px 10px;margin:0}
+.ot .ot-place-results button {display:grid;width:100%;min-height:42px;gap:2px;text-align:left;border:0;background:transparent;color:#16344f;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
+.ot .ot-place-results li + li {border-top:1px solid #e5eff6}
+.ot .ot-place-results button:is(:focus-visible,:hover) {background:#eaf5fd;outline-offset:-2px}
+.ot .ot-place-results small,.ot .ot-nearby-results small {color:#46637d;font-size:12px}
+.ot .ot-stop-tools {margin:0 8px 6px 43px;min-width:0}
+.ot .ot-stop-actions,.ot .ot-nearby-tabs {display:flex;gap:3px 9px;flex-wrap:wrap}
+.ot .ot-stop-actions .ot-link,.ot .ot-nearby-tabs .ot-link {font-size:12px;padding:4px 0;min-height:28px}
+.ot .ot-nearby-tabs button[aria-pressed=true] {text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.ot .ot-stop-tool-panel {background:#f3f9fd;border:1px solid #d9eaf6;border-radius:8px;padding:7px;margin-top:2px}
+.ot .ot-stop-tool-panel input {height:34px;padding:5px 8px;background:white;border:1px solid #b8d6ed;border-radius:6px;color:#16344f;font:inherit;font-size:13px}
+.ot .ot-nearby-results li {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #dcebf6;font-size:12px;overflow-wrap:anywhere}
+.ot .ot-nearby-results small {white-space:nowrap}
+@media(max-width:690px){.ot .ot-stop-actions .ot-link,.ot .ot-nearby-tabs .ot-link{min-height:44px;display:inline-flex;align-items:center}}
+
+/* Nearby results are a smaller, separate layer from numbered itinerary stops. */
+.ot .ot-nearby-results li {align-items:center;min-height:34px;padding:0 4px}
+.ot .ot-nearby-results li.is-highlighted {background:#e4f1fc;border-radius:5px}
+.ot .ot-nearby-place,.ot .ot-nearby-place-name {
+  flex:1;min-width:0;background:transparent;border:0;padding:6px 1px;
+  color:#244f75;text-align:left;font:inherit;overflow-wrap:anywhere;
+}
+.ot .ot-nearby-place:hover,.ot .ot-nearby-place[aria-pressed=true] {color:#194b79;text-decoration:underline;text-underline-offset:3px}
+.ot .ot-nearby-external {
+  display:grid;place-items:center;min-width:23px;min-height:32px;color:#3d6689;border-radius:4px;
+}
+.ot .ot-nearby-external:hover {background:#e9f4fc}
+.ot-nearby-pin {
+  position:relative;display:grid;place-items:center;box-sizing:border-box;padding:0;width:26px;height:26px;
+  border:1px solid var(--nearby-ink);border-radius:50%;background:var(--nearby-fill);color:var(--nearby-ink);
+  box-shadow:0 0 0 2px white,0 2px 6px #1a395944;cursor:pointer;
+}
+.ot-nearby-pin svg {width:15px;height:15px;pointer-events:none}
+.ot-nearby-pin:is(:hover,:focus-visible,[aria-pressed=true]) {box-shadow:0 0 0 2px white,0 0 0 4px var(--nearby-ink)}
+.ot-nearby-pin-label {
+  display:none;position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);
+  width:max-content;max-width:min(185px,46vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:4px 7px;border:1px solid var(--nearby-ink);border-radius:6px;background:var(--nearby-fill);
+  color:var(--nearby-ink);font:650 12px/1.4 system-ui,sans-serif;pointer-events:none;
+}
+.ot-nearby-pin:is(:hover,:focus-visible,[aria-pressed=true]) .ot-nearby-pin-label {display:block}
+@media (pointer:coarse) {.ot .ot-nearby-results li,.ot .ot-nearby-external {min-height:44px}}
+
+.ot .ot-anchor-entry {display:flex;align-items:center;gap:8px;padding:3px 13px;background:#f4f9fd;border-bottom:1px solid var(--web-edge);font-size:12px;color:var(--web-muted)}
+.ot .ot-anchor-entry .ot-link {min-height:34px;color:var(--web-accent);padding:4px 1px}
+.ot .ot-anchor-panel {
+  flex:none;max-height:56%;overflow:auto;min-width:0;margin:8px 9px 7px;padding:10px;
+  background:#f5faff;border:1px solid var(--web-edge);border-radius:8px;
+  font-size:13px;line-height:1.45;color:var(--web-ink);
+}
+.ot .ot-anchor-panel fieldset,.ot .ot-anchor-alternatives {display:grid;gap:9px}
+.ot .ot-anchor-panel label,.ot .ot-anchor-alternatives>span {font-size:13px;font-weight:650}
+.ot .ot-anchor-panel .ot-place-picker>label {display:block}
+.ot .ot-anchor-panel .ot-place-picker>input {
+  height:auto;min-height:38px;font-size:14px;border-radius:6px;margin-top:4px;padding:6px 8px;
+  background:#fcfeff;border:1px solid #bad0e1;
+}
+.ot .ot-anchor-panel .ot-place-results {position:static;margin-top:4px;box-shadow:none}
+.ot .ot-anchor-modes {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+  padding:3px;border-radius:8px;background:#e7f0f8;
+}
+.ot .ot-anchor-modes label {position:relative;display:block;cursor:pointer;min-width:0}
+.ot .ot-anchor-modes input[type=radio] {
+  position:absolute;inset:4px auto auto 4px;width:1px;height:1px;min-width:0;min-height:0;
+  margin:0;padding:0;border:0;clip-path:inset(50%);
+}
+.ot .ot-anchor-modes label span {
+  display:grid;place-items:center;min-height:32px;padding:3px;border:1px solid transparent;
+  border-radius:6px;color:#42617b;text-align:center;
+}
+.ot .ot-anchor-modes input:checked + span {
+  color:#215a8b;border-color:#c6d9e9;background:#fff;font-weight:730;
+}
+.ot .ot-anchor-modes input:focus-visible + span {outline:2px solid #28649b;outline-offset:1px}
+.ot .ot-anchor-panel .ot-anchor-scope {
+  display:flex;align-items:center;gap:7px;min-height:30px;font-weight:500;cursor:pointer;
+}
+.ot .ot-anchor-scope input[type=checkbox] {
+  appearance:auto;accent-color:#28649b;flex:0 0 15px;width:15px;height:15px;min-width:0;min-height:0;
+  padding:0;margin:0;border:0;
+}
+.ot .ot-anchor-actions {display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.ot .ot-anchor-actions :is(.ot-link,.ot-primary) {min-height:36px;font-size:13px}
+.ot .ot-anchor-actions .ot-link {padding:4px 7px;color:var(--web-accent)}
+.ot .ot-anchor-actions .ot-primary {padding:4px 12px;background:#245d92;color:white;border-radius:6px}
+.ot .ot-anchor-alternatives button {text-align:left;padding:2px 0;overflow-wrap:anywhere}
+@media(pointer:coarse) {
+  .ot .ot-anchor-modes label span,.ot .ot-anchor-panel .ot-anchor-scope,.ot .ot-anchor-actions :is(.ot-link,.ot-primary) {min-height:44px}
+  .ot .ot-anchor-panel .ot-place-picker>input {font-size:16px}
+}
+.ot .ot-hotel-spend {color:#365a75}
+.ot .ot-hotel-reason {display:block;margin-top:2px;color:#4b647a}
+@media(max-width:690px){.ot .ot-anchor-panel {max-height:47vh}.ot .ot-anchor-entry .ot-link {min-height:42px}}
+
+/* On narrow screens, give the cover copy and controls a shared left edge. */
+@media (max-width:690px) {
+  .ot .ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    align-content:center;
+    justify-items:start;
+    gap:12px;
+    text-align:start;
+  }
+  .ot .ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover > div {
+    width:100%;
+    min-width:0;
+  }
+  .ot .ot-roadbook[data-view=overview] .ot-cover-identity {
+    justify-content:flex-start;
+    margin-bottom:0;
+  }
+  .ot .ot-roadbook[data-view=overview] .ot-trip-context {
+    justify-content:flex-start;
+    gap:4px 11px;
+  }
+  .ot .ot-roadbook[data-view=overview] .ot-result-date {overflow-wrap:anywhere}
+  .ot .ot-roadbook[data-view=overview] .ot-result-actions {justify-content:flex-start}
+  .ot .ot-roadbook[data-view=overview] .ot-result-actions button {min-height:44px;padding-inline:12px}
+}
+
+.ot-roadbook .ot-tabs .ot-tab-beta {
+  display:inline-block;vertical-align:middle;margin-inline-start:4px;padding:1px 4px;
+  border-radius:4px;background:#e4f0fa;color:#365b7c;
+  font:650 9px/1.2 var(--sans);letter-spacing:.01em;
+}
+@media(max-width:365px) {
+  .ot-roadbook .ot-tabs .ot-tab-beta {margin-inline-start:2px;padding-inline:3px}
+}

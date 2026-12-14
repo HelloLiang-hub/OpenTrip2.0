@@ -1,0 +1,31 @@
+.club-main{margin:36px auto 80px;padding:0 18px;max-width:1040px;color:#173854}
+.club-main h1,.club-main h2,.club-main h3,.club-main h4{color:#18374e;margin:0 0 12px}
+.club-kicker{letter-spacing:.12em;font-weight:750;font-size:12px;color:#376587;margin:0 0 6px}
+.club-sheet{border:1px solid #c9dce9;border-radius:17px;background:#fdfefe;padding:22px;box-shadow:0 6px 28px #244f7022;min-width:0}
+.club-settings{display:grid;gap:13px;margin:20px 0 13px}
+.club-main label{display:grid;gap:5px;font-size:14px;font-weight:650;min-width:0}
+.club-main input,.club-main select{width:100%;min-width:0;height:42px;padding:7px 9px;border-radius:8px;border:1px solid #bfd4e5;background:#f9fcff;color:#173854;font:inherit;font-size:16px}
+.club-main :focus-visible{outline:2px solid #397fb1;outline-offset:2px}
+.club-primary,.club-link,.club-tabs button{padding:8px 14px;min-height:42px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.club-primary{border:1px solid #245f88;color:#fff;background:#245f88}
+.club-link{border:1px solid transparent;color:#245c87;background:transparent}
+.club-link:hover,.club-tabs button:hover{background:#eaf4fa}
+.club-main button:disabled{opacity:.55;cursor:default}
+.club-error{color:#963e34}.club-note{color:#4c667b;font-size:14px}
+.club-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.club-tabs button{background:#fff;color:#245c87;border:1px solid #caddea}
+.club-tabs button[aria-pressed=true]{background:#e0f0fa;border-color:#8eb6d0;color:#19486b}
+.club-form{display:grid;grid-template-columns:minmax(150px,1.5fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:10px;align-items:end}
+.club-list{list-style:none;padding:0;margin:12px 0}
+.club-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #dfebf3}
+.club-list small{display:block;color:#456780;overflow-wrap:anywhere}
+.club-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.club-inline label{max-width:95px;font-size:12px}
+.club-settings{max-width:600px}
+.club-callout,.club-trip,.club-day{border:1px solid #d3e5f1;background:#eff7fb;padding:12px;border-radius:10px;margin-top:12px}
+.club-callout input{margin:6px 0 0}
+.club-trip p{white-space:pre-line}
+.club-trip pre{overflow:auto;max-height:460px;font-size:12px}
+.club-day{background:#fff}
+.club-trip details{margin-top:13px}
+@media(max-width:680px){.club-main{margin-top:22px;padding:0 12px}.club-sheet{padding:16px}.club-form{grid-template-columns:1fr 1fr}.club-list li{align-items:flex-start;flex-wrap:wrap}}

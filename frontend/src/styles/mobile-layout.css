@@ -1,0 +1,317 @@
+/* Phone scale. Only structural mobile differences belong here; desktop keeps its existing rhythm. */
+@media (max-width:690px) {
+  .ot {
+    --phone-gutter:clamp(12px,4vw,20px);
+    --phone-inset:clamp(12px,3.7vw,18px);
+    --phone-gap:12px;
+    --phone-radius:12px;
+    --phone-copy:#405970;
+    --phone-muted:#4b647a;
+    --phone-rule:#d3e3ef;
+    font-size:14px;
+    line-height:1.55;
+  }
+  .ot:is(.ot-planning,.ot-results) :is(.ot-headInner,.ot-main) {
+    padding-inline:max(var(--phone-gutter),env(safe-area-inset-left)) max(var(--phone-gutter),env(safe-area-inset-right));
+  }
+  .ot .ot-header,.ot .ot-header .ot-headInner {min-height:50px}
+  .ot .ot-header .ot-headInner {
+    flex-wrap:nowrap;justify-content:space-between;gap:6px;
+  }
+  .ot .ot-logo {flex:0 0 auto}
+  .ot .ot-logo .ot-wordmark {width:clamp(95px,29vw,127px)}
+  .ot .ot-header .ot-head-end {
+    display:flex;flex-wrap:nowrap;gap:1px;margin-inline-start:auto;
+  }
+  .ot .ot-header .ot-head-end a.ot-lite {
+    justify-content:center;min-height:36px;padding-inline:4px;font-size:12px;white-space:nowrap;
+  }
+
+  /* Phone navigation reads as links; keep fill for the main action, not every button. */
+  .ot:is(.ot-planning,.ot-results) .ot-header .ot-head-end .ot-lite {min-height:44px}
+  .ot:is(.ot-planning,.ot-results) .ot-header .ot-head-end .ot-lite[aria-current=page]:not(:hover) {
+    background:transparent;color:#1d568b;text-decoration:underline;text-underline-offset:4px;
+  }
+
+  /* Planning and history */
+  .ot.ot-planning .ot-main {padding-top:10px;padding-bottom:24px}
+  .ot.ot-planning .ot-home {gap:var(--phone-gap)}
+  .ot.ot-planning .ot-land-destination {
+    aspect-ratio:2.35;max-height:220px;border-radius:var(--phone-radius);
+  }
+  .ot.ot-planning .ot-land-destination figcaption {inset:auto var(--phone-inset) 12px;gap:2px}
+  .ot.ot-planning .ot-land-destination figcaption strong {font-size:clamp(23px,6.2vw,32px)}
+  .ot.ot-planning .ot-land-destination figcaption :is(span,small) {font-size:11px}
+  .ot.ot-planning .ot-departure-trail {width:clamp(82px,27vw,124px);height:auto;opacity:.55}
+  .ot.ot-planning .ot-planner {
+    padding:var(--phone-inset);border-radius:var(--phone-radius);
+  }
+  .ot.ot-planning .ot-planner-heading {margin-bottom:11px}
+  .ot.ot-planning .ot-planner-heading h1 {font-size:clamp(23px,6.2vw,30px);line-height:1.2}
+  .ot.ot-planning .ot-home-form :is(input:not([type=radio]),textarea),
+  .ot .ot-settings-page .ot-field input,
+  .ot .ot-roadbook .ot-anchor-panel .ot-place-picker>input {font-size:16px}
+  .ot.ot-planning .ot-submit-row {margin-top:13px;padding-top:10px;gap:7px 9px}
+  .ot.ot-planning .ot-submit-row .ot-primary {min-height:41px}
+  .ot.ot-planning .ot-plan-total {min-width:0;line-height:1.35}
+  .ot.ot-planning .ot-history {min-width:0;padding:3px 0 0}
+  .ot.ot-planning .ot-history h2 {font-size:19px;margin:0 0 8px}
+  .ot.ot-planning .ot-history-row {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+    min-width:0;padding:9px 10px;border-radius:9px;text-align:start;
+  }
+  .ot.ot-planning .ot-history-row .ot-ticket-details {display:grid;min-width:0;gap:3px}
+  .ot.ot-planning .ot-history-row .ot-ticket-details b {font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+  .ot.ot-planning .ot-history-row .ot-ticket-details>span {font-size:11px}
+  .ot.ot-planning .ot-history-row .ot-open {font-size:12px;white-space:nowrap}
+
+  /* Reading mode: let the itinerary, not the page furniture, take the width. */
+  .ot .ot-roadbook {
+    --mobile-heading-inset:var(--phone-inset);
+    --mobile-section-inset:var(--phone-inset);
+    padding-top:10px;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));
+  }
+  .ot .ot-roadbook .ot-back {min-height:32px;font-size:12px}
+  .ot .ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover {
+    min-height:188px;row-gap:9px;padding-block:14px;border-radius:var(--phone-radius);
+  }
+  .ot .ot-roadbook[data-view=overview] .ot-result-title h1 {
+    font-size:clamp(30px,8vw,44px);line-height:1.13;margin-block-end:5px;
+  }
+  .ot .ot-roadbook .ot-result-title:not(.ot-land-cover) h1 {margin-block-end:4px}
+  .ot .ot-roadbook .ot-tabs {margin-block:8px 12px}
+  .ot .ot-roadbook .ot-tabs button {min-height:40px;outline-offset:-2px}
+  .ot .ot-roadbook :is(.ot-days-header h2,.ot-map-toolbar h2,.ot-x-panelhead h2,.ot-graph-page h2) {
+    font-size:clamp(18px,5.1vw,23px);line-height:1.28;letter-spacing:-.015em;
+  }
+  .ot .ot-roadbook .ot-days-header {align-items:center;margin:0 0 8px}
+  .ot .ot-roadbook .ot-x-ticket {border-radius:var(--phone-radius)}
+  .ot .ot-roadbook .ot-x-ticket .ot-day-ticket {min-height:74px}
+  .ot .ot-roadbook .ot-ticket-summary {gap:3px;padding-block:8px;line-height:1.42}
+  .ot .ot-roadbook .ot-ticket-summary strong {font-size:15px}
+  .ot .ot-roadbook .ot-ticket-summary>span {font-size:13px}
+  .ot .ot-roadbook .ot-ticket-summary small {font-size:11px;line-height:1.4}
+  .ot .ot-roadbook .ot-x-ticket-panel {padding:0 var(--phone-inset) 12px}
+  .ot .ot-roadbook :is(.ot-day-brief,.ot-schedule-lead) {font-size:14px;line-height:1.6;color:var(--phone-copy)}
+  .ot .ot-roadbook :is(.ot-x-ticket-panel,.ot-ed-panel-itinerary) .ot-x-stop {
+    grid-template-columns:minmax(0,1fr);gap:0;min-width:0;
+  }
+  .ot .ot-roadbook :is(.ot-x-ticket-panel,.ot-ed-panel-itinerary) .ot-x-time {
+    display:flex;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:7px;
+    padding:10px 0 4px;font-size:12px;color:var(--phone-muted);
+  }
+  .ot .ot-roadbook :is(.ot-x-ticket-panel,.ot-ed-panel-itinerary) .ot-x-time time {
+    font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;
+  }
+  .ot .ot-roadbook :is(.ot-x-ticket-panel,.ot-ed-panel-itinerary) .ot-x-storyBody {
+    padding:0 0 6px;border:0;
+  }
+  .ot .ot-roadbook :is(.ot-x-ticket-panel,.ot-ed-panel-itinerary) .ot-x-storyBody::before {display:none}
+  .ot .ot-roadbook .ot-x-spot {grid-template-columns:minmax(0,1fr);gap:8px;border-radius:9px;padding:9px}
+  .ot .ot-roadbook .ot-x-spot .ot-spot-photo {max-width:100%;margin:0}
+  .ot .ot-roadbook .ot-x-spot .ot-x-spotArt {width:100%;height:auto;max-height:210px;aspect-ratio:16/9;object-fit:cover}
+  .ot .ot-roadbook .ot-x-spotcopy {min-width:0;overflow-wrap:anywhere}
+  .ot .ot-roadbook .ot-x-spotcopy h3 {font-size:16px;line-height:1.35}
+  .ot .ot-roadbook .ot-x-spotcopy p {font-size:13px;line-height:1.6;color:var(--phone-copy)}
+  .ot .ot-roadbook .ot-x-spotcopy :is(input,textarea) {font-size:16px}
+  .ot .ot-roadbook .ot-x-spotcopy .ot-spot-address {font-size:12px;color:var(--phone-muted)}
+  .ot .ot-roadbook .ot-x-transfer {
+    min-width:0;gap:5px 8px;padding:6px 8px;line-height:1.45;overflow-wrap:anywhere;
+  }
+  .ot .ot-roadbook .ot-x-transfer>div {min-width:0}
+  .ot .ot-roadbook .ot-x-transfer .ot-link {flex:none;min-height:30px;white-space:nowrap}
+  .ot .ot-roadbook .ot-stay {font-size:13px;line-height:1.5;padding:7px 9px;overflow-wrap:anywhere}
+  .ot .ot-roadbook .ot-schedule-tbd {margin-top:10px;padding:9px 10px}
+
+  .ot .ot-roadbook .ot-map-list-head {min-height:42px}
+  .ot .ot-roadbook .ot-map-stop {min-height:44px}
+  .ot .ot-roadbook .ot-map-hop-meta {font-size:12px}
+  .ot .ot-roadbook .ot-anchor-panel {padding:9px}
+  .ot .ot-roadbook .ot-anchor-panel .ot-place-results {max-height:176px;overflow:auto}
+  .ot .ot-roadbook .ot-map-feedback {font-size:12px;line-height:1.55}
+
+  /* Budget, forecast and relationship graph */
+  .ot .ot-roadbook .ot-ed-panel-budget .ot-x-content {padding-block:12px}
+  .ot .ot-roadbook .ot-x-budget-top {padding-block:8px 7px}
+  .ot .ot-roadbook .ot-x-budget-top strong {font-size:clamp(32px,8vw,44px)}
+  .ot .ot-roadbook .ot-x-budget-bar {height:8px;margin-block:5px 10px}
+  .ot .ot-roadbook .ot-x-budget-line>button {min-height:43px;gap:7px;padding-inline:7px}
+  .ot .ot-roadbook .ot-forecast-mast {min-height:130px;padding-block:13px;gap:7px}
+  .ot .ot-roadbook .ot-forecast-mast p {font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  .ot .ot-roadbook .ot-forecast-sheet {padding-block:10px}
+  .ot .ot-roadbook .ot-forecast-row {
+    min-height:45px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.12fr);gap:5px;padding-inline:5px;
+  }
+  .ot .ot-roadbook :is(.ot-forecast-date,.ot-forecast-condition) {min-width:0;overflow-wrap:anywhere}
+  .ot .ot-roadbook .ot-forecast-range {font-size:11px;gap:4px}
+  .ot .ot-roadbook .ot-graph-page .ot-classic-graph {height:clamp(320px,52svh,430px)}
+  .ot .ot-roadbook .ot-graph-page .ot-classic-legend {gap:6px 10px;padding-block:8px}
+
+  /* Settings and introduction retain their visual identity without competing for horizontal room. */
+  .ot .ot-settings-page .ot-settings {
+    padding:var(--phone-inset);margin-top:7px;border-radius:var(--phone-radius);
+  }
+  .ot .ot-settings-page .ot-settings-heading {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+  .ot .ot-settings-page .ot-settings-heading img {display:none}
+  .ot .ot-settings-page .ot-settings-heading h1 {font-size:clamp(22px,6vw,29px);letter-spacing:-.02em}
+  .ot .ot-settings-page .ot-settings-group {margin-top:12px;padding-top:9px}
+  .ot .ot-settings-page .ot-settings-group h2 {font-size:16px}
+  .ot .ot-settings-page .ot-field {margin:10px 0}
+  .ot .ot-settings-page .ot-field input {min-height:41px}
+  .ot .ot-settings-page .ot-settings-actions button {min-height:41px}
+}
+@media (max-width:360px) {
+  .ot .ot-header .ot-head-end a.ot-lite {padding-inline:3px;font-size:11px}
+  .ot.ot-planning .ot-submit-row>.ot-primary {flex-basis:auto}
+  .ot .ot-roadbook .ot-map-toolbar .ot-map-actions :is(.ot-lite,.ot-link) {padding-inline:5px}
+  .ot .ot-roadbook .ot-forecast-range {gap:2px}
+}
+
+
+/* The background owns the entire viewport; only content avoids the display cutouts. */
+@media (max-width: 960px) and (pointer: coarse) {
+  #app:not(:has(> .ot-intro)) {
+    padding-block-start:env(safe-area-inset-top, 0px);
+    padding-inline:env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    background:#eef5fa;
+  }
+  .ot:is(.ot-planning,.ot-results) :is(.ot-headInner,.ot-main) {
+    padding-inline:var(--phone-gutter, 20px);
+  }
+}
+@media (max-width: 780px) and (orientation: portrait),
+       (max-width: 960px) and (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  .ot.ot-intro {
+    --intro-nav:52px;
+    --intro-cover-frame:100vh;
+    --intro-safe-top:env(safe-area-inset-top, 0px);
+    --intro-safe-bottom:env(safe-area-inset-bottom, 0px);
+    --intro-gutter:clamp(14px, 5vw, 26px);
+    --intro-start:max(var(--intro-gutter), calc(env(safe-area-inset-left, 0px) + 10px));
+    --intro-end:max(var(--intro-gutter), calc(env(safe-area-inset-right, 0px) + 10px));
+  }
+  .ot.ot-intro .ot-header {
+    padding-block-start:var(--intro-safe-top);
+  }
+  .ot.ot-intro :is(.ot-headInner,.ot-intro-wrap) {
+    width:auto;
+    margin-inline:var(--intro-start) var(--intro-end);
+  }
+  .ot.ot-intro .ot-intro-skip {
+    top:calc(var(--intro-safe-top) + 8px);
+    left:var(--intro-start);
+  }
+  .ot.ot-intro .ot-intro-skip:not(:focus) {clip-path:inset(50%)}
+  .ot.ot-intro .ot-header .ot-head-end a.ot-lite {min-height:44px}
+  .ot.ot-intro .ot-intro-hero.ot-land-hero {
+    min-height:var(--intro-cover-frame);
+    background:var(--intro-ink, #0b1d29);
+    padding-block:calc(var(--intro-safe-top) + var(--intro-nav) + 12px)
+      calc(var(--intro-safe-bottom) + 16px);
+    grid-template-rows:minmax(0, 1fr) auto minmax(14px, .39fr) auto;
+    align-items:stretch;
+  }
+  .ot.ot-intro .ot-land-hero::before {
+    background:
+      linear-gradient(180deg, #0b213b45 0%, transparent 29%, #071a2c26 51%, #071a2c78 78%, #061828a6 100%),
+      linear-gradient(90deg, #0c253c63, #0c253c20 65%, transparent 100%);
+  }
+  .ot.ot-intro .ot-land-hero .ot-intro-hero-copy {grid-row:2;padding:0}
+  .ot.ot-intro .ot-land-hero h1 {
+    font-size:clamp(31px, 8.9vw, 52px);
+    line-height:1.14;
+    margin-block:11px 13px;
+  }
+  .ot.ot-intro .ot-land-hero p:not(.ot-intro-label) {max-width:24em;text-shadow:0 1px 6px #071a2c}
+  .ot.ot-intro .ot-land-hero .ot-start {min-height:46px;margin-top:18px}
+  .ot.ot-intro .ot-intro-trail {display:none}
+  .ot.ot-intro .ot-scene-browser {
+    position:static;
+    grid-row:4;
+    display:flex;
+    flex-direction:row-reverse;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-inline:var(--intro-start) var(--intro-end);
+  }
+  .ot.ot-intro .ot-scene-controls {
+    padding:0;
+    border:0;
+    background:transparent;
+    box-shadow:none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .ot.ot-intro .ot-scene-controls .ot-scene-choice {display:none}
+  .ot.ot-intro .ot-scene-controls .ot-scene-playback {
+    margin:0;
+    border:1px solid #e3f2ff42;
+    border-radius:50%;
+    background:#102a3f52;
+  }
+  .ot.ot-intro .ot-header .ot-lite[aria-current=page]:not(:hover) {
+    color:#fff;background:transparent;border-color:transparent;
+  }
+  .ot.ot-intro .ot-land-hero .ot-start {gap:14px;padding-inline:16px;font-size:15px}
+  .ot.ot-intro .ot-intro-demo .ot-intro-wrap {gap:12px}
+}
+/* Use a stable photo canvas, not the constantly changing Safari visual viewport. */
+@supports (height: 100svh) {
+  @media (max-width: 780px) and (orientation: portrait),
+         (max-width: 960px) and (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+    .ot.ot-intro {--intro-cover-frame:100svh}
+  }
+}
+@media (max-width: 960px) and (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  .ot.ot-intro .ot-land-hero h1 {font-size:clamp(27px, 9vh, 37px);margin-block:5px 8px}
+  .ot.ot-intro .ot-land-hero .ot-start {min-height:44px;margin-top:11px;padding-block:7px}
+}
+
+
+/* In the stacked layout keep the map in view without trapping normal page scroll. */
+@media (max-width: 720px) {
+  .ot-roadbook .ot-map-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ot-roadbook .ot-map-workspace .ot-mapcard {
+    overflow: visible;
+  }
+  .ot-roadbook .ot-map-workspace .ot-map-split {
+    --workspace-height: clamp(160px, 33svh, 286px);
+    --map-sticky-top: env(safe-area-inset-top, 0px);
+    align-items: start;
+  }
+  .ot-roadbook .ot-map-workspace .ot-map-inset {
+    position: sticky;
+    top: var(--map-sticky-top);
+    align-self: start;
+    z-index: 5;
+    isolation: isolate;
+    min-height: 0;
+    height: var(--workspace-height);
+    overflow: hidden;
+    background: #edf5fa;
+    box-shadow: 0 5px 12px #19395720;
+  }
+  .ot-roadbook .ot-map-workspace .ot-map-sidebar {
+    position: relative;
+    z-index: 0;
+    height: auto;
+    border-radius: 0 0 12px 12px;
+  }
+  .ot-roadbook .ot-map-workspace .ot-map-stations {
+    max-height: none;
+    overflow: visible;
+  }
+  .ot-roadbook .ot-map-workspace .ot-map-sidebar :is(button, input, a, summary) {
+    scroll-margin-block-start: calc(var(--map-sticky-top) + var(--workspace-height) + 10px);
+  }
+}
+
+.ot .ot-land-caption-phone {display:none}
+@media (max-width:690px) {
+  .ot .ot-roadbook[data-view=overview] .ot-cover-identity {padding-inline-end:45px}
+  .ot .ot-land-caption-desktop {display:none}
+  .ot .ot-land-caption-phone {display:inline}
+}

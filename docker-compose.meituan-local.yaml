@@ -1,0 +1,15 @@
+# 仅供 Mac 本地管理员试用，不在公网实例使用个人开发者凭据。
+services:
+  trip-planner:
+    build:
+      args:
+        INSTALL_MEITUAN_LOCAL: "1"
+    environment:
+      OPENTRIP_MEITUAN_LOCAL: "1"
+    volumes:
+      - type: bind
+        source: $HOME/.config/meituan-travel/config.json
+        target: /run/opentrip-meituan-token.json
+        read_only: true
+        bind:
+          create_host_path: false

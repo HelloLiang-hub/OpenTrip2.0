@@ -1,0 +1,17 @@
+services:
+  trip-planner:
+    ports: !override
+      - "127.0.0.1:${OPENTRIP_CLUB_PORT:-7865}:7860"
+    environment:
+      OPENTRIP_AUTH_ENABLED: "true"
+      OPENTRIP_ORIGIN: "${OPENTRIP_CLUB_ORIGIN:-http://127.0.0.1:7865}"
+      OPENTRIP_ALLOW_LOCAL_HTTP: "${OPENTRIP_CLUB_LOCAL_HTTP:-1}"
+      OPENTRIP_LOCAL_ADMIN_SHORT: "${OPENTRIP_CLUB_LOCAL_ADMIN_SHORT:-0}"
+      OPENTRIP_SETTINGS_KEY_FILE: /run/opentrip-key
+      ENABLE_USER_MEMORY: "false"
+      XHS_COOKIE: ""
+    volumes:
+      - club_data:/app/backend/data
+      - "${OPENTRIP_CLUB_KEY_FILE:?Set OPENTRIP_CLUB_KEY_FILE to a separate private Fernet key file}:/run/opentrip-key:ro"
+volumes:
+  club_data:

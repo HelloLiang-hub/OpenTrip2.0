@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="844" viewBox="0 0 500 281.3333333333333">
+  <filter id="mist" x="-50%" y="-100%" width="200%" height="300%">
+    <feGaussianBlur stdDeviation="8"/>
+  </filter>
+  <mask id="sky">
+    <rect width="100%" height="100%" fill="white"/>
+    <path d="M80 122Q176 112 231 101T318 96" stroke="black" opacity=".76" stroke-width="19.2" fill="none" filter="url(#mist)"/>
+    <path d="M0 142L167 134 185 126 215 122 226 114 237 113 244 110 257 110 265 101 271 100 278 95 291 96 296 100 307 97 314 92 317 92 321 85 327 81 333 76 337 77 340 75 346 79 353 72 359 70 365 66 369 62 372 61 376 66 380 64 392 69 413 70 424 61 432 58 445 43 453 44 457 47 464 44 478 50 485 42 491 44 500 41V950H0Z"/>
+  </mask>
+  <rect width="100%" height="100%" mask="url(#sky)"/>
+</svg>

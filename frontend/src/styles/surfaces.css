@@ -1,0 +1,283 @@
+/* 1: one elevation for a page-level panel. 2: light lift for cards on the page.
+   3: tinted inset content and selection; no nested cast shadows. */
+.ot {
+  --surface-paper:#fdfefe;
+  --surface-top:#f8fcff;
+  --surface-inset:#f0f7fc;
+  --surface-selection:#e9f4fc;
+  --surface-stroke:#ccdfec;
+  --surface-quiet-stroke:#dce9f2;
+  --surface-strong-stroke:#a3c9e3;
+  --surface-float:0 2px 5px #2047720d,0 13px 30px -15px #234e7350;
+  --surface-light:0 1px 2px #254d790a,0 6px 15px -10px #234e7340;
+}
+.ot.ot-planning .ot-planner,
+.ot .ot-settings-page .ot-settings,
+.ot.ot-intro .ot-intro-sample,
+.ot .ot-roadbook .ot-ed-panel-budget .ot-x-content,
+.ot .ot-roadbook .ot-map-workspace .ot-mapcard,
+.ot .ot-roadbook .ot-weather-board {
+  background:linear-gradient(155deg,var(--surface-top),var(--surface-paper) 62%);
+  border:1px solid var(--surface-stroke);
+  box-shadow:inset 0 1px 0 #fff,var(--surface-float);
+}
+.ot .ot-roadbook .ot-result-title.ot-land-cover,
+.ot.ot-planning .ot-land-destination {
+  box-shadow:var(--surface-float);
+}
+.ot.ot-planning .ot-history-row,
+.ot .ot-roadbook .ot-x-ticket,
+.ot .ot-roadbook .ot-graph-page .ot-classic-graph {
+  border-color:var(--surface-stroke);
+  box-shadow:var(--surface-light);
+}
+.ot.ot-planning .ot-history-row {
+  background:linear-gradient(150deg,var(--surface-top),var(--surface-paper) 70%);
+}
+.ot .ot-roadbook .ot-x-ticket {background:var(--surface-paper)}
+.ot .ot-roadbook .ot-x-ticket.is-open {
+  border-color:var(--surface-strong-stroke);
+}
+.ot .ot-roadbook .ot-x-ticket.is-open .ot-day-ticket {
+  background:var(--surface-selection);
+}
+.ot .ot-roadbook .ot-x-ticket.is-open .ot-ticket-date {background:#dfedf9}
+.ot .ot-roadbook .ot-x-ticket.is-open .ot-x-ticket-panel {
+  background:var(--surface-paper);
+  box-shadow:inset 0 1px 0 var(--surface-quiet-stroke);
+}
+@media(hover:hover) {
+  .ot.ot-planning .ot-history-row:hover,
+  .ot .ot-roadbook .ot-x-ticket:hover {
+    border-color:var(--surface-strong-stroke);
+  }
+  .ot.ot-planning .ot-history-row:hover {background:var(--surface-inset)}
+}
+
+/* Distinct inner surfaces without card-in-card elevation. */
+.ot .ot-roadbook .ot-x-ticket-panel .ot-x-spot {
+  background:#f8fbfe;border-color:var(--surface-quiet-stroke);box-shadow:none;
+}
+.ot .ot-roadbook .ot-over-note .ot-check,
+.ot .ot-roadbook .ot-ed-panel-itinerary .ot-schedule-tbd {
+  background:var(--surface-inset);
+  border:1px solid var(--surface-quiet-stroke);box-shadow:none;
+}
+.ot .ot-roadbook .ot-ed-panel-itinerary .ot-x-transfer {
+  background:var(--surface-inset);box-shadow:none;
+}
+.ot .ot-roadbook .ot-map-sidebar {background:var(--surface-top)}
+.ot .ot-roadbook .ot-map-sidebar .ot-map-list-head {background:var(--surface-paper)}
+.ot .ot-roadbook .ot-map-hop-card.is-current-leg,
+.ot .ot-roadbook .ot-anchor-panel,
+.ot .ot-roadbook .ot-stop-tool-panel {
+  background:var(--surface-inset);border-color:var(--surface-stroke);box-shadow:none;
+}
+.ot .ot-roadbook .ot-map-station.is-active .ot-map-stop {
+  background:var(--surface-selection);border-color:var(--surface-strong-stroke);
+}
+.ot .ot-roadbook .ot-x-budget-line>button[aria-expanded=true],
+.ot .ot-roadbook .ot-forecast-row[aria-pressed=true] {background:var(--surface-selection)}
+.ot .ot-roadbook .ot-forecast-mast .ot-forecast-temp {
+  border-color:var(--surface-quiet-stroke);box-shadow:var(--surface-light);
+}
+.ot .ot-settings-page .ot-settings-notice {
+  background:var(--surface-inset);border:1px solid var(--surface-quiet-stroke);
+}
+@media (max-width:690px) {
+  .ot {
+    --surface-float:0 1px 3px #274a6c0c,0 9px 19px -12px #274a6c44;
+    --surface-light:0 1px 2px #254d790a,0 5px 10px -8px #234e733d;
+  }
+}
+@media (prefers-contrast:more) {
+  .ot {
+    --surface-stroke:#8baac3;
+    --surface-quiet-stroke:#aec5d7;
+    --surface-strong-stroke:#5389b4;
+    --surface-float:none;
+    --surface-light:none;
+  }
+}
+
+/* Keep the two roadbook views connected without adding another card. */
+.ot .ot-roadbook .ot-day-map-row {
+  display:flex; justify-content:flex-end; margin:0 0 5px;
+}
+.ot .ot-roadbook .ot-map-jump {
+  display:inline-flex; align-items:center; gap:5px; min-height:34px; text-align:left;
+}
+.ot .ot-roadbook .ot-map-return {
+  padding:3px 16px; border-bottom:1px solid var(--web-edge, #d8e5ef);
+}
+.ot .ot-roadbook .ot-mapcard {scroll-margin-top:12px}
+.ot .ot-roadbook .ot-map-jump:focus-visible {
+  outline:2px solid currentColor; outline-offset:2px; border-radius:4px;
+}
+@media (max-width: 700px) {
+  .ot .ot-roadbook .ot-map-jump {min-height:44px}
+  .ot .ot-roadbook .ot-map-return {padding-inline:12px}
+}
+/* TT stays within reach in all six itinerary views. */
+.ot.ot-results:has(.ot-tt-launch) {padding-bottom:calc(74px + env(safe-area-inset-bottom, 0px))}
+.ot .ot-tt-launch {
+  position:fixed;z-index:35;right:max(22px, calc(env(safe-area-inset-right, 0px) + 12px));
+  bottom:max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  display:flex;align-items:center;gap:2px;min-width:77px;height:54px;padding:3px 12px 3px 4px;
+  border-radius:16px;border:1px solid #cbdfed;color:#174770;background:#f6fbfff2;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 5px 19px #22496823,0 1px 3px #22496814;cursor:pointer;
+}
+.ot .ot-tt-launch b {flex:none;font-size:13px;letter-spacing:.035em;font-weight:780;line-height:1}
+.ot .ot-tt-mascot {width:44px;height:44px;display:block;flex:none;animation:ot-tt-greet .68s ease-out both}
+.ot .ot-tt-eyes {transform-box:fill-box;transform-origin:center;animation:ot-tt-blink 2s ease-in-out 2}
+.ot .ot-tt-launch:focus-visible {outline:2px solid #276a9e;outline-offset:3px}
+.ot .ot-tt-launch:active .ot-tt-mascot {transform:translateY(1px) scale(.95)}
+@media (hover:hover) {
+  .ot .ot-tt-launch {transition:background-color .18s,box-shadow .18s,transform .18s}
+  .ot .ot-tt-launch:hover {background:#fff;box-shadow:0 8px 23px #2249682e;transform:translateY(-2px)}
+  .ot .ot-tt-launch:hover .ot-tt-mascot {animation:ot-tt-wave .4s ease-in-out both}
+}
+@media (max-width:700px) {
+  .ot .ot-tt-launch {right:max(12px,calc(env(safe-area-inset-right,0px) + 8px));bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 9px));
+    min-width:52px;width:52px;height:58px;border-radius:15px;flex-direction:column;justify-content:center;gap:0;padding:2px}
+  .ot .ot-tt-mascot {width:38px;height:38px;margin-top:-2px}
+  .ot .ot-tt-launch b {font-size:10px}
+}
+@keyframes ot-tt-greet {0% {opacity:0;transform:translateY(4px)} 68% {opacity:1;transform:translateY(-2px)} 100% {opacity:1;transform:none}}
+@keyframes ot-tt-blink {0%,38%,48%,100% {transform:scaleY(1)} 43% {transform:scaleY(.12)}}
+@keyframes ot-tt-wave {0%,100% {transform:none} 45% {transform:translateY(-3px) rotate(-5deg)} 72% {transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce) {
+  .ot .ot-tt-launch,.ot .ot-tt-launch :is(.ot-tt-mascot,.ot-tt-eyes) {animation:none!important;transition:none!important}
+}
+
+.ot .ot-roadbook .ot-day-actions {justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:8px 0}
+.ot .ot-roadbook .ot-day-actions .ot-map-jump {margin-inline-start:auto}
+.ot .ot-roadbook .ot-day-actions :is(.ot-lite,.ot-primary) {min-height:36px;padding:5px 12px;font-size:13px}
+.ot .ot-notes-controls {display:flex;align-items:center;gap:7px}
+.ot .ot-notes-editor {background:#f1f7fc;border:1px solid #dae8f2;border-radius:10px;padding:12px;margin:0 0 14px}
+.ot .ot-notes-field {display:grid;gap:6px;color:#173b5b;font-size:13px;width:100%}
+.ot .ot-notes-field>span {display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ot .ot-notes-field small {color:#506c84;font-size:12px}
+.ot .ot-notes-field textarea {
+  display:block;box-sizing:border-box;width:100%;min-width:0;padding:8px 10px;resize:vertical;
+  font:inherit;font-size:16px;line-height:1.55;color:inherit;background:#fff;border:1px solid #cbdde9;border-radius:8px;
+}
+.ot .ot-notes-field textarea:focus-visible {outline:2px solid #5a8fbd;outline-offset:1px}
+.ot .ot-notes-error {margin:8px 0 0;color:#903924;font-size:13px}
+.ot .ot-spot-note {margin:7px 0}
+.ot .ot-trip-notes p,.ot .ot-saved-description {white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:700px) {
+  .ot .ot-roadbook .ot-day-actions :is(.ot-lite,.ot-primary) {min-height:44px}
+  .ot .ot-notes-editor {padding:10px}
+}
+
+/* Intro only: the cover and the sample roadbook share one ink-blue canvas. */
+.ot.ot-intro {
+  --intro-ink: #0b1d29;
+  --intro-text: #f0f7fc;
+  --intro-muted: #bacfdd;
+  --intro-accent: #a5d7f2;
+  --intro-rule: #bbdbef32;
+  color-scheme: dark;
+  background: var(--intro-ink);
+}
+.ot.ot-intro .ot-intro-hero.ot-land-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(136px, 28vh, 260px);
+  background: linear-gradient(to bottom, transparent, var(--intro-ink) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.ot.ot-intro .ot-intro-demo {
+  color: var(--intro-text);
+  background: radial-gradient(ellipse 65% 46% at 74% 56%, #18374c 0%, transparent 100%), var(--intro-ink);
+  padding-block-end: calc(clamp(52px, 8vh, 110px) + env(safe-area-inset-bottom, 0px));
+}
+.ot.ot-intro .ot-intro-demo header .ot-intro-label {
+  color: var(--intro-accent);
+}
+.ot.ot-intro .ot-intro-demo .ot-intro-sample {
+  color: var(--intro-text);
+  background: #122a3a;
+  border: 1px solid var(--intro-rule);
+  box-shadow: none;
+}
+.ot.ot-intro .ot-intro-sheet-head {
+  color: var(--intro-muted);
+  background: #142d3e;
+  border-bottom: 1px solid var(--intro-rule);
+}
+.ot.ot-intro .ot-intro-days button {
+  min-height: 44px;
+  color: var(--intro-muted);
+  background: transparent;
+  border-color: transparent;
+}
+.ot.ot-intro .ot-intro-days button:hover {
+  color: var(--intro-text);
+  background: #203f54;
+}
+.ot.ot-intro .ot-intro-days button[aria-pressed="true"] {
+  color: var(--intro-text);
+  background: #23475e;
+  border-color: #94cceb66;
+}
+.ot.ot-intro .ot-intro-day-content > div > time {
+  color: var(--intro-accent);
+}
+.ot.ot-intro .ot-intro-day-content li time {
+  color: var(--intro-muted);
+}
+.ot.ot-intro .ot-intro-day-content li {
+  border-color: var(--intro-rule);
+}
+.ot.ot-intro .ot-demo-photo {
+  background: #132b3a;
+}
+.ot.ot-intro .ot-demo-photo figcaption {
+  background: #0b1d29ec;
+}
+.ot.ot-intro .ot-intro-demo .ot-start-secondary {
+  min-height: 44px;
+  gap: 15px;
+  color: var(--intro-text);
+  border-color: #9ccbdf73;
+  background: #1b3a50;
+}
+.ot.ot-intro .ot-intro-demo .ot-start-secondary:hover {
+  background: #2b536d;
+}
+.ot.ot-intro .ot-intro-demo :is(button, a):focus-visible {
+  outline-color: var(--intro-accent);
+}
+.ot.ot-intro #intro-main:focus-visible {
+  outline: 2px solid var(--intro-accent);
+  outline-offset: -2px;
+}
+@media (max-width: 690px) {
+  .ot.ot-intro .ot-intro-demo h2 {
+    font-size: clamp(25px, 7vw, 34px);
+    line-height: 1.22;
+  }
+  .ot.ot-intro .ot-intro-sheet-head {padding: 7px 12px}
+  .ot.ot-intro .ot-intro-demo .ot-start-secondary {font-size: 14px}
+}
+
+
+@media (max-width: 780px) and (orientation: portrait),
+       (max-width: 960px) and (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  /* When copy needs more vertical space, extend the solid color rather than
+     increasing the image's cover crop. End the gradient at the photo's edge. */
+  .ot.ot-intro .ot-land-hero > .ot-land-picture,
+  .ot.ot-intro .ot-intro-hero.ot-land-hero::before,
+  .ot.ot-intro .ot-intro-hero.ot-land-hero::after {
+    inset: 0 0 auto;
+    height: var(--intro-cover-frame);
+  }
+  .ot.ot-intro .ot-intro-hero.ot-land-hero::after {
+    background: linear-gradient(to bottom, transparent 73%, var(--intro-ink) 100%);
+  }
+}

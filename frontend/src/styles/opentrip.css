@@ -1,0 +1,1704 @@
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+/* src/components/generated/OpenTrip.css */
+.ot {
+  --ink:#193049;
+  --muted:#526577;
+  --blue:#2556d9;
+  --line:#dae2ea;
+  --paper:#f6f8fc;
+  --sheet:#fff;
+  --serif:"Songti SC","Noto Serif SC","Noto Serif CJK SC",serif;
+  --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,monospace;
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+  font: 15px/1.55 var(--sans);
+  color-scheme: light;
+}
+.ot,
+.ot * {
+  box-sizing: border-box;
+}
+.ot button,
+.ot input,
+.ot textarea,
+.ot select {
+  font: inherit;
+}
+.ot button {
+  cursor: pointer;
+}
+.ot h1,
+.ot h2,
+.ot h3,
+.ot p {
+  margin: 0;
+}
+.ot button:focus-visible,
+.ot a:focus-visible,
+.ot input:focus-visible,
+.ot select:focus-visible,
+.ot textarea:focus-visible,
+.ot [tabindex]:focus-visible {
+  outline: 3px solid #648cfb;
+  outline-offset: 2px;
+}
+.ot-header {
+  min-height: 65px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.ot-headInner {
+  max-width: 1320px;
+  padding: 0 42px;
+  min-height: 65px;
+  margin: auto;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.ot-logo {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 22px !important;
+  font-weight: 840 !important;
+  letter-spacing: -.8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.ot-mark {
+  display: grid;
+  place-items: center;
+  background: #2859d9;
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+}
+.ot-nav-caption {
+  color: var(--muted);
+  font-size: 13px;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.ot-head-end {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.ot-lite,
+.ot-primary,
+.ot-link {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 650 !important;
+  white-space: nowrap;
+}
+.ot-lite:hover,
+.ot-link:hover {
+  background: #eef3fd;
+}
+.ot-primary {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.ot-primary:hover {
+  background: #1745bd;
+}
+.ot-link {
+  color: #224fae;
+  border-color: transparent;
+  background: transparent;
+}
+.ot-right {
+  margin-left: auto;
+}
+.ot-main {
+  max-width: 1320px;
+  padding: 31px 42px 18px;
+  margin: auto;
+}
+.ot-kicker {
+  font: 700 11px/1.45 var(--mono);
+  letter-spacing: .14em;
+  color: #32528c;
+}
+.ot-kicker span {
+  color: #6a7e97;
+}
+.ot-home {
+  display: grid;
+  grid-template-columns: minmax(350px, .88fr) minmax(0, 1.12fr);
+  gap: 22px;
+  align-items: stretch;
+}
+.ot-planner,
+.ot-sheet {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  min-width: 0;
+}
+.ot-planner {
+  padding: 27px 28px;
+}
+.ot h1 {
+  font: 850 clamp(33px, 4.2vw, 56px)/1.16 var(--serif);
+  letter-spacing: -.065em;
+  margin: 6px 0 9px;
+}
+.ot-deck {
+  color: var(--muted);
+  max-width: 30em;
+  font-size: 14px;
+}
+.ot-form-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 5px;
+  font-weight: 760;
+  min-height: 28px;
+}
+.ot-form-title b {
+  font: 750 11px var(--mono);
+  color: #355eb4;
+  background: #eaf0fb;
+  padding: 5px;
+  border-radius: 4px;
+}
+.ot-form-title .ot-link {
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.ot-fields {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 10px;
+}
+.ot-fields label,
+.ot-field {
+  display: block;
+  font-size: 12px;
+  font-weight: 680;
+  color: var(--muted);
+}
+.ot-field {
+  margin-top: 6px;
+}
+.ot input,
+.ot select,
+.ot textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #d8e1ec;
+  background: #f8fafc;
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 7px 9px;
+  min-height: 35px;
+  font-size: 14px;
+}
+.ot textarea {
+  min-height: 52px;
+  resize: vertical;
+}
+.ot-form-actions {
+  margin-top: 13px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ot-form-actions span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ot-progress {
+  margin-top: 18px;
+  background: #edf3fd;
+  padding: 17px;
+  border-radius: 9px;
+}
+.ot-progress progress {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--blue);
+}
+.atlas-poster {
+  background: #e4eefc;
+  position: relative;
+  min-height: 210px;
+  border: 1px solid #d4e1f3;
+  border-radius: 13px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.atlas-poster > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.atlas-caption {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 9px 15px;
+  background: #f4f8fe;
+  color: #2f4b77;
+  font-size: 12px;
+  border-top: 1px solid #c9d8ef;
+}
+.atlas-caption i,
+.ot-mapkey i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  background: #2858df;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.ot-history {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 15px;
+  align-items: center;
+  margin: 18px 0;
+}
+.ot h2 {
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.ot-history-row,
+.ot-day-row,
+.ot-stop {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  width: 100%;
+  gap: 15px;
+  padding: 12px 15px;
+  border-radius: 9px;
+}
+.ot-history-row:hover,
+.ot-day-row:hover,
+.ot-stop:hover {
+  background: #f1f6ff;
+}
+.ot-history-row span {
+  color: var(--muted);
+}
+.ot-open {
+  margin-left: auto;
+  color: var(--blue) !important;
+}
+.ot-back {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.ot-result-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+.ot-result-title h1 {
+  font-size: clamp(34px, 4.2vw, 47px);
+}
+.ot-result-title h1 span {
+  font: 600 14px var(--sans);
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-left: 12px;
+}
+.ot-result-title p {
+  color: #3c526b;
+}
+.ot-result-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ot-muted {
+  color: var(--muted);
+}
+.ot-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0 15px;
+  border-bottom: 1px solid #cfdce9;
+  overflow: auto;
+}
+.ot-tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  white-space: nowrap;
+  padding: 9px 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.ot-tabs button[aria-pressed=true] {
+  border-bottom-color: var(--blue);
+  color: #204fae;
+}
+.ot-tabs button:hover {
+  background: #edf3fc;
+}
+.ot-over,
+.ot-mapgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(265px, .85fr);
+  gap: 15px;
+  align-items: start;
+}
+.ot-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  padding: 16px 19px;
+  border-bottom: 1px solid var(--line);
+}
+.ot-day-row {
+  gap: 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  min-height: 102px;
+  padding: 13px 19px;
+}
+.ot-day-row:last-child {
+  border-bottom: 0;
+  border-radius: 0 0 13px 13px;
+}
+.ot-day-number {
+  width: 50px;
+  flex: none;
+  border-right: 1px solid var(--line);
+  font-family: var(--mono);
+}
+.ot-day-number b {
+  display: block;
+  color: #2858b2;
+  font-size: 24px;
+}
+.ot-day-number small,
+.ot-day-row small,
+.ot-stop small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.ot-day-row strong {
+  display: block;
+  font-size: 17px;
+}
+.ot-places {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.ot-places i {
+  margin: 0 6px;
+  color: #53729c;
+}
+.ot-row-more {
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 23px;
+}
+.ot-aside .atlas-poster {
+  min-height: 197px;
+}
+.ot-check {
+  padding: 13px 15px;
+  margin-top: 10px;
+}
+.ot-check p,
+.ot-detail p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ot-check h3 {
+  margin: 4px 0;
+  font-size: 17px;
+}
+.ot-check .ot-link {
+  padding: 5px 0;
+}
+.ot-warn {
+  background: #fdf1db;
+  color: #82511b;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 750;
+}
+.ot-mapgrid {
+  grid-template-columns: minmax(280px, .76fr) minmax(0, 1.54fr);
+  position: relative;
+}
+.ot-maplist-head {
+  padding: 15px 15px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.ot-daypills,
+.ot-modes {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ot-daypills button,
+.ot-modes button {
+  background: #f5f8fc;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #38506b;
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.ot-daypills button[aria-pressed=true],
+.ot-modes button[aria-pressed=true] {
+  background: #e8f0ff;
+  color: #214bac;
+  border-color: #a9c0ee;
+  font-weight: 750;
+}
+.ot-timeline {
+  padding: 12px;
+}
+.ot-stop {
+  padding: 7px 9px;
+  border-radius: 7px;
+  gap: 8px;
+}
+.ot-stop[aria-pressed=true] {
+  background: #ecf3ff;
+  border-color: #b9cef0;
+}
+.ot-stop i {
+  font: 750 11px var(--mono);
+  color: white;
+  background: #244eaa;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+}
+.ot-stop small {
+  display: block;
+}
+.ot-leg {
+  padding: 7px 10px;
+  margin: 5px 0 5px 16px;
+  border-left: 2px solid #b0c7ef;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ot-leghead {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+}
+.ot-leghead strong {
+  color: #204b9d;
+}
+.ot-leghead span {
+  font-size: 11px;
+}
+.ot-second {
+  padding: 4px 10px;
+}
+.ot-alert {
+  font-size: 12px !important;
+  background: #fff4e5;
+  color: #79501b;
+  padding: 6px 7px;
+  margin: 5px 0 !important;
+}
+.ot-map {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #efede6;
+}
+.ot-pin {
+  cursor: pointer;
+}
+.ot-mapkey {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.ot-mapcard {
+  overflow: hidden;
+}
+.ot-mobile-toggle {
+  display: none;
+}
+.ot-detail {
+  max-width: 900px;
+  padding: 14px 18px;
+}
+.ot-detail .ot-sheet-head {
+  padding: 0 0 8px;
+}
+.ot-it {
+  padding: 0;
+  list-style: none;
+}
+.ot-it li,
+.ot-kv {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.ot-it time {
+  font-family: var(--mono);
+  color: var(--blue);
+}
+.ot-kv {
+  justify-content: space-between;
+}
+.ot-graph {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ot-graph div {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: #f0f5fc;
+  border-radius: 8px;
+}
+.ot-bottom {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ot-overlay {
+  position: fixed;
+  inset: 0;
+  background: #21344c70;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  padding: 14px;
+}
+.ot-dialog {
+  background: white;
+  width: min(100%, 460px);
+  border-radius: 12px;
+  padding: 14px;
+}
+.ot-dialog .ot-sheet-head {
+  padding: 0 0 9px;
+  margin-bottom: 9px;
+}
+.ot-dialog p {
+  color: var(--muted);
+  margin: 7px 0;
+}
+.ot-toast {
+  position: fixed;
+  z-index: 6;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #203959;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+.ot-toast button {
+  background: transparent;
+  color: white;
+  border: 0;
+  margin-left: 7px;
+}
+.ot-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 830px) {
+  .ot-headInner,
+  .ot-main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .ot-home {
+    gap: 10px;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr);
+  }
+  .ot-planner {
+    padding: 18px;
+  }
+  .ot-result-title h1 span {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+@media (max-width: 650px) {
+  .ot-headInner,
+  .ot-header {
+    min-height: 56px;
+  }
+  .ot-headInner,
+  .ot-main {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .ot-main {
+    padding-top: 14px;
+  }
+  .ot-nav-caption {
+    display: none;
+  }
+  .ot-head-end {
+    gap: 3px;
+  }
+  .ot-head-end button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .ot-home,
+  .ot-over,
+  .ot-mapgrid {
+    grid-template-columns: 1fr;
+  }
+  .ot-home .atlas-poster {
+    min-height: 240px;
+  }
+  .ot-planner {
+    padding: 15px;
+  }
+  .ot-history {
+    grid-template-columns: 1fr;
+  }
+  .ot-result-title {
+    align-items: start;
+  }
+  .ot-result-actions {
+    justify-content: end;
+  }
+  .ot-result-actions button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .ot-tabs {
+    gap: 2px;
+  }
+  .ot-tabs button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .ot-sheet-head {
+    padding: 11px 12px;
+  }
+  .ot-day-row {
+    padding: 10px 12px;
+  }
+  .ot-mobile-toggle {
+    display: block;
+  }
+  .ot-mobile-hide {
+    display: none !important;
+  }
+  .ot-places {
+    font-size: 12px;
+  }
+  .ot-pin text:last-child {
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@font-face {
+  font-family: OTChinese;
+  src: url(../fonts/OTChinese.woff) format("woff");
+  font-display: swap;
+  unicode-range:
+    U+2000-206F,
+    U+2E80-9FFF,
+    U+FF00-FFEF;
+}
+@font-face {
+  font-family: OTSong;
+  src: url(../fonts/OTSong.woff) format("woff");
+  font-display: swap;
+  unicode-range:
+    U+2000-206F,
+    U+2E80-9FFF,
+    U+FF00-FFEF;
+}
+.ot {
+  --sans:"PingFang SC","Microsoft YaHei",OTChinese,system-ui,sans-serif;
+  --serif:"Songti SC",OTSong,OTChinese,serif;
+  --mono:ui-monospace,OTChinese,monospace;
+}
+.ot h1 {
+  font-synthesis: weight;
+}
+.ot button,
+.ot input,
+.ot select,
+.ot textarea {
+  font-family: var(--sans);
+}
+.ot.ot-planning {
+  --ink: #162540;
+  --muted: #50627d;
+  --paper: #f2f2fc;
+  --line: #d9e3f4;
+  --blue: #1e63ba;
+}
+.ot-planning .ot-header {
+  border-bottom-color: #d3e2f4;
+  background: #f5faffeb;
+}
+.ot-planning .ot-headInner,
+.ot-planning .ot-main {
+  max-width: 1256px;
+}
+.ot-planning .ot-logo {
+  padding: 0;
+  font: 750 22px/1 Inter, var(--sans) !important;
+  letter-spacing: -.045em;
+}
+.ot-planning .ot-mark {
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: var(--blue);
+}
+.ot-planning .ot-mark svg {
+  width: 17px;
+  height: 17px;
+}
+.ot-planning .ot-nav-caption {
+  display: none;
+}
+.ot-planning .ot-head-end .ot-lite {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500 !important;
+}
+.ot-planning .ot-head-end .ot-lite:hover {
+  background: #e6effc;
+  color: var(--ink);
+}
+.ot-planning :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.ot-planning .ot-main {
+  padding-block: clamp(28px, 4.3vw, 62px) 36px;
+}
+.ot-planning .ot-home {
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  grid-template-areas: "picture planner" "history planner";
+  grid-template-rows: auto 1fr;
+  gap: 22px 24px;
+  align-items: stretch;
+}
+.ot-destination {
+  position: relative;
+  grid-area: picture;
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #3484d7;
+}
+.ot-destination img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ot-planning .ot-planner {
+  grid-area: planner;
+  align-self: start;
+  padding: clamp(22px, 3vw, 38px);
+  border-color: #e4ecfa;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 12px 30px #3248760b;
+}
+.ot-planning h1 {
+  margin: 0 0 26px;
+  font: 750 clamp(26px, 2.55vw, 36px)/1.25 var(--sans);
+  letter-spacing: -.04em;
+}
+.ot-home-form label {
+  display: block;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.ot-trip-fields,
+.ot-trip-preferences {
+  display: grid;
+  gap: 12px;
+}
+.ot-trip-fields {
+  grid-template-columns: minmax(0, 1.05fr) minmax(132px, 1.15fr) minmax(0, .66fr);
+}
+.ot-extra-city {
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, .66fr);
+  margin-top: 12px;
+}
+.ot-trip-preferences {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 19px;
+  border-top: 1px solid #e5ecf7;
+}
+.ot-home-form :is(input, select, textarea) {
+  min-width: 0;
+  min-height: 46px;
+  margin-top: 7px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7faff;
+  font-size: 14px;
+  font-weight: 400;
+}
+.ot-home-form textarea {
+  min-height: 79px;
+}
+.ot-add-city {
+  margin: 8px 0 12px;
+  padding: 5px 1px;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 13px !important;
+}
+.ot-add-city:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ot-trip-notes {
+  margin-top: 19px;
+}
+.ot-trip-notes span {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ot-planning .ot-form-actions {
+  gap: 10px 16px;
+  margin-top: 22px;
+}
+.ot-planning .ot-form-actions span {
+  font-size: 12px;
+}
+.ot-planning .ot-primary {
+  min-height: 46px;
+  padding-inline: 19px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.ot-planning .ot-primary:hover {
+  background: #174d95;
+}
+.ot-planning .ot-progress {
+  margin: 0;
+  background: #eef5ff;
+}
+.ot-planning .ot-history {
+  display: block;
+  grid-area: history;
+  margin: 0;
+  min-width: 0;
+}
+.ot-planning .ot-history h2 {
+  margin: 0 0 10px;
+  font: 700 18px/1.4 var(--sans);
+}
+.ot-planning .ot-history-row {
+  --ticket-edge: #edf0fc;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 17px;
+  background: #fff;
+}
+.ot-planning .ot-history-row:hover {
+  background: #f8fbff;
+}
+.ot-planning .ot-ticket-details {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  padding: 16px 20px;
+  font-size: 13px;
+}
+.ot-ticket-details b {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 750;
+}
+.ot-planning .ot-open {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  padding: 0 20px;
+  border-left: 1px dashed #bdcce3;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ot-planning .ot-open::before,
+.ot-planning .ot-open::after {
+  position: absolute;
+  left: -6px;
+  width: 12px;
+  height: 6px;
+  background: var(--ticket-edge);
+  content: "";
+}
+.ot-planning .ot-open::before {
+  top: 0;
+  border-radius: 0 0 10px 10px;
+}
+.ot-planning .ot-open::after {
+  bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+.ot-planning .ot-open i {
+  font: normal 22px/1 system-ui, sans-serif;
+}
+@media (min-width: 841px) and (max-width: 1040px) {
+  .ot-planning .ot-headInner,
+  .ot-planning .ot-main {
+    padding-inline: 26px;
+  }
+}
+@media (max-width: 840px) {
+  .ot-planning .ot-main,
+  .ot-planning .ot-headInner {
+    padding-inline: 22px;
+  }
+  .ot-planning .ot-home {
+    max-width: 600px;
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "picture" "planner" "history";
+    grid-template-rows: auto;
+    gap: 18px;
+  }
+  .ot-destination {
+    aspect-ratio: 2 / 1;
+  }
+  .ot-destination img {
+    object-position: center 35%;
+  }
+}
+@media (max-width: 480px) {
+  .ot-planning .ot-main,
+  .ot-planning .ot-headInner {
+    padding-inline: 16px;
+  }
+  .ot-planning .ot-main {
+    padding-top: 18px;
+  }
+  .ot-destination,
+  .ot-planning .ot-planner {
+    border-radius: 19px;
+  }
+  .ot-planning .ot-planner {
+    padding: 20px;
+  }
+  .ot-trip-fields,
+  .ot-extra-city {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .ot-trip-fields > label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 841px) and (max-height: 740px) {
+  .ot-planning .ot-main {
+    padding-block: 26px 24px;
+  }
+  .ot-destination {
+    aspect-ratio: 1.6;
+  }
+  .ot-planning .ot-planner {
+    padding-block: 28px;
+  }
+  .ot-planning h1 {
+    margin-bottom: 22px;
+  }
+  .ot-home-form textarea {
+    min-height: 65px;
+  }
+  .ot-planning .ot-form-actions {
+    margin-top: 18px;
+  }
+}
+.ot.ot-results {
+  --ink: #162540;
+  --muted: #4f627d;
+  --line: #dde7f5;
+  --blue: #1e63ba;
+  --paper: #edf2fc;
+}
+.ot-results :is(.ot-headInner, .ot-main) {
+  max-width: 1256px;
+}
+.ot-results .ot-header {
+  background: #f5faffeb;
+  border-bottom-color: #d3e2f4;
+}
+.ot-results .ot-logo {
+  padding: 0;
+  font: 750 22px/1 Inter, var(--sans) !important;
+  letter-spacing: -.045em;
+}
+.ot-results .ot-mark {
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: var(--blue);
+}
+.ot-results .ot-mark svg {
+  width: 17px;
+  height: 17px;
+}
+.ot-results .ot-nav-caption {
+  display: none;
+}
+.ot-results .ot-head-end .ot-lite {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500 !important;
+}
+.ot-results .ot-head-end .ot-lite:hover {
+  background: #e6effc;
+  color: var(--ink);
+}
+.ot-results .ot-main {
+  padding-block: 19px 24px;
+}
+.ot-results :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.ot-results .ot-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 13px;
+}
+.ot-results .ot-result-title {
+  align-items: end;
+  column-gap: 18px;
+}
+.ot-results .ot-result-title h1 {
+  margin: 0 0 6px;
+  font: 760 clamp(33px, 4vw, 48px)/1.12 var(--sans);
+  letter-spacing: -.052em;
+}
+.ot-results .ot-trip-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ot-results .ot-result-date {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ot-results :is(.ot-primary, .ot-lite) {
+  min-height: 36px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.ot-results .ot-lite:hover {
+  background-color: #edf5ff;
+}
+.ot-results .ot-primary:hover {
+  background-color: #174d95;
+}
+.ot-results .ot-tabs {
+  width: fit-content;
+  max-width: 100%;
+  gap: 3px;
+  margin: 17px 0 17px;
+  padding: 4px;
+  border: 1px solid #dbe6f7;
+  border-radius: 999px;
+  background: #e8effb;
+}
+.ot-results .ot-tabs button {
+  min-height: 34px;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ot-results .ot-tabs button:hover {
+  background: #f4f8ff;
+}
+.ot-results .ot-tabs button[aria-pressed=true] {
+  background: #fff;
+  box-shadow: 0 1px 4px #233f741c;
+  color: #174d95;
+}
+.ot-results .ot-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.ot-results .ot-sheet {
+  border-color: #e1e9f7;
+  border-radius: 21px;
+  box-shadow: 0 8px 24px #32487609;
+}
+.ot-results :is(.ot-over, .ot-mapgrid) {
+  gap: 18px;
+}
+.ot-results .ot-over {
+  grid-template-columns: minmax(0, 1.72fr) minmax(255px, 1fr);
+}
+.ot-days-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ot-days-header h2 {
+  font-size: 21px;
+  letter-spacing: -.025em;
+}
+.ot-days-header .ot-primary span {
+  margin-left: 4px;
+}
+.ot-day-tickets {
+  display: grid;
+  gap: 9px;
+}
+.ot-day-ticket {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 38px;
+  width: 100%;
+  min-height: 91px;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+  border: 1px solid #e0eafa;
+  border-radius: 17px;
+  background: white;
+}
+.ot-day-ticket:hover {
+  border-color: #b9d2f0;
+  background: #f9fbff;
+}
+.ot-ticket-date {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+  border-right: 1px dashed #bbcee8;
+  color: var(--blue);
+  font-size: 14px;
+}
+.ot-ticket-date::before,
+.ot-ticket-date::after {
+  position: absolute;
+  right: -6px;
+  width: 11px;
+  height: 6px;
+  background: #dce9fc;
+  content: "";
+}
+.ot-ticket-date::before {
+  top: -1px;
+  border-radius: 0 0 8px 8px;
+}
+.ot-ticket-date::after {
+  bottom: -1px;
+  border-radius: 8px 8px 0 0;
+}
+.ot-ticket-date small,
+.ot-ticket-summary small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ot-ticket-date small {
+  font-variant-numeric: tabular-nums;
+}
+.ot-ticket-summary {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 10px 0 10px 15px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ot-ticket-summary strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+.ot-ticket-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  font: 22px/1 system-ui, sans-serif;
+}
+.ot-itinerary-aside {
+  overflow: hidden;
+}
+.ot-itinerary-art {
+  display: block;
+  width: 100%;
+  height: clamp(168px, 16.3vw, 218px);
+  object-fit: cover;
+  object-position: center;
+  background: #3484d7;
+}
+.ot-results .ot-check {
+  margin: 0;
+  padding: 15px 17px 16px;
+}
+.ot-results .ot-check .ot-link {
+  padding: 4px 0 0;
+  font-size: 13px;
+}
+.ot-results .ot-warn {
+  padding: 0;
+  color: #855321;
+  background: none;
+  font-size: 12px;
+}
+.ot-results .ot-mapgrid {
+  grid-template-columns: minmax(284px, .8fr) minmax(0, 1.8fr);
+}
+.ot-results .ot-maplist-head {
+  padding: 12px 14px 10px;
+}
+.ot-results .ot-maplist-head h2,
+.ot-map-banner h2 {
+  font-size: 19px;
+  letter-spacing: -.025em;
+}
+.ot-results .ot-daypills {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #edf2fa;
+}
+.ot-results :is(.ot-daypills, .ot-modes) button {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #3a506c;
+  font-size: 12px;
+}
+.ot-results :is(.ot-daypills, .ot-modes) button:hover {
+  background: #e5eefb;
+}
+.ot-results .ot-daypills button[aria-pressed=true] {
+  background: #fff;
+  color: #174d95;
+  box-shadow: 0 1px 4px #233f741c;
+}
+.ot-results .ot-modes button {
+  background: #eff4fc;
+}
+.ot-results .ot-modes button[aria-pressed=true] {
+  background: #dceaff;
+  color: #174d95;
+}
+.ot-results .ot-stop {
+  padding: 7px 9px;
+  border-color: transparent;
+  border-radius: 11px;
+}
+.ot-results .ot-stop[aria-pressed=true] {
+  background: #eaf3ff;
+  border-color: #d8e8fd;
+}
+.ot-results .ot-stop i {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  background: var(--blue);
+}
+.ot-results .ot-leg {
+  margin-block: 3px;
+  padding-block: 4px;
+}
+.ot-map-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(130px, 19vw, 238px);
+  min-height: 67px;
+  background: #eff6ff;
+}
+.ot-map-banner-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 8px 12px 8px 15px;
+}
+.ot-map-banner-body p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ot-map-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 74px;
+  object-fit: cover;
+  object-position: center 43%;
+  background: #3484d7;
+}
+.ot-map-inset {
+  margin: 10px 10px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #edf0eb;
+}
+.ot-results .ot-mapkey {
+  border-top: 0;
+}
+.ot-results .ot-bottom {
+  margin-top: 13px;
+}
+@media (max-width: 890px) {
+  .ot-map-banner {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .ot-map-banner-body .ot-lite {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 690px) {
+  .ot-results .ot-headInner,
+  .ot-results .ot-main {
+    padding-inline: 14px;
+  }
+  .ot-results .ot-result-title {
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ot-results .ot-tabs {
+    width: 100%;
+    border-radius: 15px;
+  }
+  .ot-results .ot-tabs button {
+    padding-inline: 10px;
+  }
+  .ot-results :is(.ot-over, .ot-mapgrid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ot-day-ticket {
+    grid-template-columns: 62px minmax(0, 1fr) 28px;
+  }
+  .ot-ticket-summary {
+    padding-left: 11px;
+  }
+  .ot-itinerary-art {
+    height: 162px;
+  }
+}
+@media (min-width: 651px) and (max-width: 690px) {
+  .ot-results .ot-mobile-toggle {
+    display: block;
+  }
+  .ot-results .ot-mobile-hide {
+    display: none;
+  }
+}
+.ot:is(.ot-planning, .ot-results) {
+  --travel-background-height: max(641px, 56.25vw);
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 81%,
+      #e9ebfa) center top / 100% var(--travel-background-height) no-repeat,
+    #e9ebfa url(/art/sky.jpg) center top / max(100%, 1140px) var(--travel-background-height) no-repeat;
+}
+@media (min-width: 1050px) {
+  .ot:is(.ot-planning, .ot-results) :is(.ot-headInner, .ot-main) {
+    padding-inline: clamp(55px, 5.5vw, 74px);
+  }
+}
+@media (max-width: 690px) {
+  .ot:is(.ot-planning, .ot-results) {
+    --travel-background-height: 700px;
+    background-position: center top, 38% top;
+    background-size: 100% var(--travel-background-height), auto var(--travel-background-height);
+  }
+}
+/*! Bundled Noto CJK font subsets, SIL OFL 1.1.
+Files: *
+Copyright: 2010-2012, Google Corporation
+License: SIL-1.1
+
+Files: debian/*
+Copyright: 2013, Vasudev Kamath <kamathvasudev@gmail.com>
+           2013-2015, Jonas Smedegaard <dr@jones.dk>
+           2015-2022, ChangZhuo Chen (陳昌倬) <czchen@debian.org>
+License: GPL-3+
+
+License: SIL-1.1
+ -----------------------------------------------------------
+ SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+ -----------------------------------------------------------
+ .
+ PREAMBLE
+ .
+ The goals of the Open Font License (OFL) are to stimulate worldwide
+ development of collaborative font projects, to support the font
+ creation efforts of academic and linguistic communities, and to provide
+ a free and open framework in which fonts may be shared and improved in
+ partnership with others.
+ .
+ The OFL allows the licensed fonts to be used, studied, modified and
+ redistributed freely as long as they are not sold by themselves. The
+ fonts, including any derivative works, can be bundled, embedded,
+ redistributed and/or sold with any software provided that any reserved
+ names are not used by derivative works. The fonts and derivatives,
+ however, cannot be released under any other type of license. The
+ requirement for fonts to remain under this license does not apply to
+ any document created using the fonts or their derivatives.
+ .
+ DEFINITIONS
+ .
+ "Font Software" refers to the set of files released by the Copyright
+ Holder(s) under this license and clearly marked as such. This may
+ include source files, build scripts and documentation.
+ .
+ "Reserved Font Name" refers to any names specified as such after the
+ copyright statement(s).
+ .
+ "Original Version" refers to the collection of Font Software components
+ as distributed by the Copyright Holder(s).
+ .
+ "Modified Version" refers to any derivative made by adding to,
+ deleting, or substituting -- in part or in whole -- any of the
+ components of the Original Version, by changing formats or by porting
+ the Font Software to a new environment.
+ .
+ "Author" refers to any designer, engineer, programmer, technical writer
+ or other person who contributed to the Font Software.
+ .
+ PERMISSION & CONDITIONS
+ .
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of the Font Software, to use, study, copy, merge, embed, modify,
+ redistribute, and sell modified and unmodified copies of the Font
+ Software, subject to the following conditions:
+ .
+ 1) Neither the Font Software nor any of its individual components, in
+ Original or Modified Versions, may be sold by itself.
+ .
+ 2) Original or Modified Versions of the Font Software may be bundled,
+ redistributed and/or sold with any software, provided that each copy
+ contains the above copyright notice and this license. These can be
+ included either as stand-alone text files, human-readable headers or
+ in the appropriate machine-readable metadata fields within text or
+ binary files as long as those fields can be easily viewed by the user.
+ .
+ 3) No Modified Version of the Font Software may use the Reserved Font
+ Name(s) unless explicit written permission is granted by the
+ corresponding Copyright Holder. This restriction only applies to the
+ primary font name as presented to the users.
+ .
+ 4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+ Software shall not be used to promote, endorse or advertise any
+ Modified Version, except to acknowledge the contribution(s) of the
+ Copyright Holder(s) and the Author(s) or with their explicit written
+ permission.
+ .
+ 5) The Font Software, modified or unmodified, in part or in whole, must
+ be distributed entirely under this license, and must not be distributed
+ under any other license. The requirement for fonts to remain under this
+ license does not apply to any document created using the Font Software.
+ .
+ TERMINATION
+ .
+ This license becomes null and void if any of the above conditions are
+ not met.
+ .
+ DISCLAIMER
+ .
+ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+ MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+ OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+ COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+ OTHER DEALINGS IN THE FONT SOFTWARE.
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General
+ Public License version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+*/
+
+.ot-x-ticket{border:1px solid #dce8f7;border-radius:17px;background:#fff;overflow:hidden;box-shadow:0 3px 12px #32487608}
+.ot-results .ot-x-ticket .ot-day-ticket{border:0;border-radius:0;width:100%}
+.ot-x-ticket .ot-ticket-arrow{transition:transform .2s}.ot-x-ticket.is-open .ot-ticket-arrow{transform:rotate(180deg)}
+.ot-x-ticket.is-open .ot-day-ticket{background:#f7fbff}
+.ot-x-ticket-panel{border-top:1px solid #e1ecfa;padding:0 15px 6px}
+.ot-x-story{list-style:none;padding:0;margin:9px 0 0}
+.ot-x-stop{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
+.ot-x-time{font:700 13px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:#1f5faa;padding-top:16px}
+.ot-x-storyBody{position:relative;border-left:1px solid #c7d9f4;padding:9px 0 8px 14px;min-width:0}
+.ot-x-storyBody::before{position:absolute;top:20px;left:-4px;content:"";background:#1e63ba;border-radius:50%;width:7px;height:7px}
+.ot-x-spot{display:grid;grid-template-columns:minmax(90px,30%) minmax(0,1fr);gap:12px;align-items:start;background:#f8fbff;border:1px solid #e1eaf9;border-radius:13px;padding:8px;text-align:left}
+.ot-x-spotArt{display:block;width:100%;height:auto;border-radius:8px}
+.ot-x-spotcopy{min-width:0;padding:1px 1px 2px}.ot-x-spotcopy h3{font-size:17px;margin:2px 0 3px}
+.ot-x-spotcopy p,.ot-x-asidecopy p,.ot-x-panelhead p{font-size:13px;color:var(--muted);line-height:1.55}
+.ot-x-kicker{font-size:11px;color:#2c5c99;font-weight:800;letter-spacing:.04em}
+.ot-x-source{display:inline-flex;margin-top:7px;border:1px solid #f2dce4;background:#fff3f5;color:#92364f;border-radius:999px;padding:3px 8px;font-size:11px!important;font-weight:700;text-decoration:none}
+.ot-x-source:hover{background:#ffe5eb}
+.ot-x-transfer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;gap:4px;margin-top:3px}
+.ot-x-transfer button,.ot-x-asidecopy button{padding:4px 1px;font-size:12px}
+.ot p.ot-x-warn{background:#fff2dd;color:#805120;padding:4px 6px;border-radius:6px;margin-top:5px}
+.ot-x-panel{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(255px,1fr);gap:15px;align-items:start}
+.ot-x-content{padding:19px 20px 17px;min-width:0}.ot-x-panelhead{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #e0eaf8}
+.ot-x-panelhead h2{margin:3px 0 0;font-size:24px}
+.ot-x-aside{overflow:hidden}.ot-x-aside img{display:block;width:100%;height:auto;aspect-ratio:2.1;object-fit:cover}
+.ot-x-asidecopy{padding:15px 16px}.ot-x-asidecopy h3{margin:0 0 5px;font-size:17px}
+.ot-x-budget-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:7px 0;color:#426187;font-size:13px}
+.ot-x-budget-top strong{color:#17365b;font-size:42px;font-weight:830;line-height:1.2;font-variant-numeric:tabular-nums}
+.ot-x-budget-bar{display:flex;height:12px;border-radius:20px;overflow:hidden;margin:13px 0}
+.ot-x-budget-bar div+div{border-left:2px solid white}
+.ot-x-budget-line{border-top:1px solid #e0eaf7}
+.ot-x-budget-line button{width:100%;display:grid;grid-template-columns:10px 1fr auto 14px;align-items:center;gap:9px;border:0;background:none;color:var(--ink);padding:11px 3px;text-align:left}
+.ot-x-budget-line button:hover{background:#f4f8ff}
+.ot-x-budget-line button i{width:9px;height:9px;border-radius:50%}
+.ot-x-budget-line ul{padding:7px 11px;margin:0 0 8px;border-radius:9px;background:#f3f7fd;list-style:none;color:var(--muted);font-size:13px}
+.ot-x-budget-line li{display:flex;justify-content:space-between;gap:9px;padding:3px 0}
+.ot-x-down{color:#265a9d}
+.ot-x-graph{margin-top:12px;padding:18px 12px;background:#f4f8fd;border:1px solid #e0eaf8;border-radius:15px;text-align:center}
+.ot-x-hub{background:#225da9;color:white;border-radius:13px;padding:8px 18px;display:inline-grid;gap:1px}
+.ot-x-hub span{font-size:12px;color:#e7f1ff}
+.ot-x-branches{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding-top:26px}
+.ot-x-branches:before{position:absolute;content:"";top:0;left:17%;right:17%;height:14px;border-bottom:1px solid #9eb9df;background:linear-gradient(90deg,transparent calc(50% - .5px),#9eb9df 0,#9eb9df calc(50% + .5px),transparent 0)}
+.ot-x-node{position:relative;background:white;color:#224264;border:1px solid #dae6f6;border-radius:10px;padding:6px 5px;min-width:0}
+.ot-x-node:before{position:absolute;content:"";top:-13px;height:12px;left:50%;border-left:1px solid #9eb9df}
+.ot-x-node small,.ot-x-weather small{display:block;color:#4a6482;font-size:11px}
+.ot-x-node b{font-size:13px;overflow-wrap:anywhere}
+.ot-x-node[aria-pressed=true],.ot-x-weather[aria-pressed=true]{background:#ebf4ff;border-color:#82acec;box-shadow:inset 0 0 0 1px #82acec}
+.ot-x-weather-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ot-x-weather{border-radius:12px;padding:10px 6px;border:1px solid #dce8f5;background:#f8fbff;color:var(--ink);min-width:0}
+.ot-x-weather i,.ot-x-weather b,.ot-x-weather strong{display:block}
+.ot-x-weather i{font-style:normal;font-size:27px;color:#3176c6;line-height:1.3;margin:5px 0}
+.ot-x-weather strong{font-size:18px;margin-top:5px}
+.ot-x-weather-tip{margin-top:10px;padding:10px 12px;border-radius:11px;background:#eef5ff;color:#284872}
+.ot-x-weather-tip p{font-size:13px}.ot p.ot-x-foot{margin-top:11px;color:var(--muted);font-size:12px}
+.ot-x-source-modal form button{margin-top:9px}.ot-x-source-modal input{white-space:normal}
+.ot-results .ot-map-banner img{max-height:105px;min-height:70px;object-fit:cover}
+.ot-x-demo-badge{color:#31547d;background:#eef5ff;border:1px solid #d9e5f7;padding:3px 8px;border-radius:999px;font-size:11px;align-self:center;white-space:nowrap}
+@media(max-width:690px){.ot-x-panel{grid-template-columns:1fr}.ot-x-content{padding:13px}.ot-x-panelhead{margin-bottom:10px}.ot-x-ticket-panel{padding-inline:9px}.ot-x-stop{grid-template-columns:41px minmax(0,1fr)}.ot-x-time{font-size:11px}.ot-x-storyBody{padding-left:10px}.ot-x-spot{grid-template-columns:minmax(72px,30%) minmax(0,1fr);gap:6px;padding:6px}.ot-x-spot p{font-size:12px}.ot-x-spotcopy h3{font-size:16px}.ot-x-aside img{aspect-ratio:2.6}.ot-x-weather strong{font-size:16px}.ot-x-demo-badge{display:none}}
+@media(max-width:375px){.ot-x-spot{grid-template-columns:1fr}.ot-x-spotArt{aspect-ratio:2;object-fit:cover}}
+.ot-x-map-stop-label{display:flex;gap:8px;align-items:center}.ot-x-map-stop-label i{flex-shrink:0}
+.ot-x-source-modal .ot-x-source{margin-top:12px}.ot-x-source-modal .ot-primary{margin-bottom:6px}
+
+
+
+/* Dynamic data and narrow-screen adaptations */
+.ot a {text-decoration:none}
+.ot fieldset{border:0;margin:0;padding:0;min-width:0}.ot :disabled{cursor:not-allowed;opacity:.6}
+.ot-booking-row{display:flex;align-items:end;gap:8px;margin-top:11px}.ot-booking-row label{flex:1}.ot-booking-row span,.ot-extra-prefs span{color:var(--muted);font-size:12px;font-weight:400}
+.ot-booking-row input{min-height:40px}.ot-extra-prefs{margin-top:10px;color:var(--muted);font-size:13px}.ot-extra-prefs summary{cursor:pointer}.ot-extra-prefs .ot-form-actions{margin-top:7px}.ot-chip-list{flex-wrap:wrap}.ot-chip-list :is(.ot-lite,.ot-primary){min-height:30px;padding:3px 8px;font-size:12px}
+.ot-history-row+.ot-history-row{margin-top:8px}.ot-empty-copy{padding:14px 16px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:14px}
+.ot-x-spotArt{aspect-ratio:5/3;object-fit:cover}.ot-x-panelhead h2,.ot-ticket-summary strong,.ot-days-header h2{overflow-wrap:anywhere}.ot .ot-ticket-summary small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ot-x-route-list{margin-top:12px}.ot-daypills{flex-wrap:wrap}.ot-x-empty-text{padding:10px 0;color:var(--muted)}.ot-settings .ot-field{margin:14px 0}
+.ot-map-fallback{display:grid;place-content:center;text-align:center;min-height:300px;background:linear-gradient(145deg,#f4f9fe,#eaf2fc);color:#476481;padding:26px}.ot-map-frame{position:relative;min-height:400px}.ot-map-canvas{width:100%;height:400px}.ot-map-frame .ot-map-fallback{min-height:400px}.ot-inline-edit{margin:7px 0}.ot-x-aside{align-self:start}
+@media(max-width:540px){.ot-results .ot-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;border-radius:17px}.ot-results .ot-tabs button{min-width:0;padding:5px 4px}.ot-map-frame,.ot-map-canvas,.ot-map-frame .ot-map-fallback{min-height:300px;height:300px}.ot-planning .ot-head-end .ot-lite,.ot-results .ot-head-end .ot-lite{padding-inline:7px;white-space:nowrap}}
+.ot-stay{font-size:13px;background:#edf5ff;color:#28527e;padding:8px 11px;border-radius:9px;margin:9px 0!important}
+.ot-x-spotcopy p.ot-spot-address{font-size:12px;margin-top:4px}.ot-no-result{padding:24px}.ot-budget-empty{color:var(--muted)}.ot-x-budget-line button.ot-mini-edit{display:inline-block;width:auto;padding:1px 4px;color:#215fa0;font-size:11px}
+.ot-rich-graph{margin-top:14px}.ot-rich-graph summary{font-size:13px;color:var(--blue);cursor:pointer}.ot-rich-graph #kg-chart-container{height:400px;background:#102237;border-radius:12px;margin-top:7px}.ot-kinds{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.ot-x-empty-text{font-size:13px}.ot-results .ot-map-inset{min-height:300px}.ot-results .ot-mapgrid{align-items:start}
+.ot-settings-page .ot-settings{margin:16px auto;width:min(100%,600px)}.ot-settings .ot-config-note{margin:8px 0 16px;color:var(--muted);font-size:12px}.ot-settings-page .ot-deck{max-width:none}
+.ot-route-sketch{height:400px;position:relative;isolation:isolate;display:grid;place-items:center}.ot-route-sketch svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.ot-sketch-empty,.ot-sketch-note{background:#fffffff2;border:1px solid #dbe6f7;border-radius:12px;color:#365473;box-shadow:0 6px 18px #20426710}
+.ot-sketch-empty{text-align:center;max-width:calc(100% - 34px);padding:14px 19px}.ot-sketch-empty p{margin-top:5px;font-size:13px}
+.ot-sketch-note{position:absolute;left:10px;bottom:10px;padding:7px 10px;font-size:12px}
+@media(max-width:540px){.ot-route-sketch{height:300px}}
+.ot-x-source:not(a):not(button){cursor:default}.ot-x-source:not(a):not(button):hover{background:#fff3f5}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="156" viewBox="0 0 1080 156" fill="none">
+  <defs>
+    <linearGradient id="sky"><stop stop-color="#DCEEFF"/><stop offset=".51" stop-color="#AACFF1"/><stop offset="1" stop-color="#649EDB"/></linearGradient>
+    <linearGradient id="river" x1="174" y1="131" x2="1014" y2="133" gradientUnits="userSpaceOnUse"><stop stop-color="#A2CDEB"/><stop offset=".58" stop-color="#73B7DF"/><stop offset="1" stop-color="#4B98CD"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1080v156H0z"/>
+  <!-- The contour on the left and the destination on the right share one coastline. -->
+  <path d="M0 48c63-22 111-17 176-30C227 8 281 4 333 0h117c-112 21-172 56-295 58C87 59 59 69 0 83Z" fill="#F2F8FD" opacity=".55"/>
+  <path d="M450 156c63-22 150-44 221-71 56-21 79-51 122-69 24 15 46 30 67 54 41-13 75-50 117-55 44 25 72 46 103 52v89Z" fill="#96BFE8"/>
+  <path d="M629 156c34-18 53-28 90-41 51-18 69-41 118-55 41 24 59 31 90 29 52-3 86-42 153-52v119Z" fill="#6C9CCD"/>
+  <path d="M0 119c188-30 307 46 446 23 129-21 154-67 299-72 112-3 239 59 335 25v61H0Z" fill="url(#river)"/>
+  <path d="M0 126c158-32 276 44 434 23 139-19 183-69 309-70 111 0 243 56 337 19" stroke="#E9F5FF" stroke-width="2.5" opacity=".64"/>
+  <path d="M164 135c101 2 180 40 326 12 65-12 104-39 167-50 56-10 119-6 170 8" stroke="#CDE8FB" stroke-width="1.3" opacity=".76"/>
+  <path d="M-20 110c93-14 133-34 222-25s142 19 219-12c59-23 109-41 178-33m-617 59C71 84 115 65 203 73c88 7 139 18 216-12 62-24 108-43 173-37M-11 88C67 71 116 56 210 62c89 6 141 16 218-14" stroke="#4C8CC6" stroke-width="1.3" opacity=".26"/>
+  <path d="M825 105c60-23 95-28 125-17 53 19 78 6 130-11v79H944c-44-22-69-31-119-33Z" fill="#C4DAED"/>
+  <path d="M895 125c50-17 82-11 115-16l70-19v66H968Z" fill="#A0C1E2"/>
+  <path d="M-15 139c91-32 179-35 253-24 94 14 169 30 258-1 73-26 104-60 183-65 48-3 75 17 111 13 26-3 53-14 76-32" stroke="#F6FAFF" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 7"/>
+  <circle cx="554" cy="91" r="3.8" fill="#3678B3" stroke="#ECF6FE" stroke-width="2"/>
+  <path d="M866 32c-4-6-12-12-12-19a12 12 0 1 1 24 0c0 7-8 13-12 19Z" fill="#2869AC" stroke="#EDF7FF" stroke-width="2"/>
+  <circle cx="866" cy="13" r="3.5" fill="#F7FBFF"/>
+  <path d="m886 112 12-10 12 10v12h-24Zm26 1 11-9 11 9v12h-22Zm25 1 8-7 9 7v11h-17Z" fill="#EAF3FC"/>
+  <path d="m882 113 16-14 16 14m-4 1 13-12 13 12m-1 0 10-9 11 9" stroke="#BF7155" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M896 118h4v6h-4zm25 1h4v6h-4zm23 0h3v6h-3z" fill="#7D9FBE"/>
+</svg>
