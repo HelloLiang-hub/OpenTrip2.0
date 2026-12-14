@@ -13,7 +13,8 @@
       <span v-if="status" class="city-status" role="status">{{ status }}</span>
       <ul v-else :id="listId" role="listbox" aria-label="城市结果">
         <li v-for="(option, index) in options" :id="optionId(index)" :key="option.adcode"
-          role="option" :aria-selected="index === active" @pointerdown.prevent
+          role="option" :aria-selected="index === active"
+          @pointerdown="beginOption($event, option)" @pointerup="finishOption($event, option)"
           @click="select(option)">
           <strong>{{ option.name }}</strong>
           <small v-if="option.province && option.province !== option.name">{{ option.province }}<template v-if="option.parent"> · {{ option.parent }}</template></small>
@@ -45,6 +46,8 @@ let pending: AbortController | undefined
 let composing = false
 let committing = false
 let acceptsInput = true
+let press: { id: number; code: string; x: number; y: number } | undefined
+let pressTimeout: ReturnType<typeof setTimeout> | undefined
 
 function stopSearch() {
   clearTimeout(timer)
@@ -104,12 +107,39 @@ function focus() {
 }
 
 
+function releaseOption(event?: PointerEvent) {
+  if (!press || (event && event.pointerId !== press.id)) return
+  press = undefined
+  clearTimeout(pressTimeout)
+  window.removeEventListener('pointerup', releaseOption)
+  window.removeEventListener('pointercancel', releaseOption)
+  if (!committing && document.activeElement !== field.value) discardUnselected()
+}
+
+function beginOption(event: PointerEvent, city: DestinationCity) {
+  if (!event.isPrimary || event.button !== 0) return
+  event.preventDefault()
+  press = { id: event.pointerId, code: city.adcode, x: event.clientX, y: event.clientY }
+  clearTimeout(pressTimeout)
+  // 手机上输入框可能先失焦，等这次点按结束再判断有没有选中。
+  window.addEventListener('pointerup', releaseOption)
+  window.addEventListener('pointercancel', releaseOption)
+  pressTimeout = setTimeout(() => releaseOption(), 1500)
+}
+
+function finishOption(event: PointerEvent, city: DestinationCity) {
+  if (press?.id !== event.pointerId || press.code !== city.adcode) return
+  if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 12) select(city)
+}
+
 function select(city: DestinationCity, keyboard = false) {
+  if (!open.value || committing) return
+  committing = true
+  releaseOption()
   stopSearch()
   open.value = false
   options.value = []
   composing = false
-  committing = true
   draft.value = city.name
   // 立即回显，并替换旧输入控件：残留的输入法事件不能覆盖已选名称。
   if (field.value) field.value.value = city.name
@@ -136,7 +166,7 @@ function discardUnselected() {
 function leave(event: FocusEvent) {
   if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return
   acceptsInput = false
-  discardUnselected()
+  if (!press) discardUnselected()
 }
 
 function key(event: KeyboardEvent) {
@@ -154,7 +184,7 @@ function key(event: KeyboardEvent) {
     : (active.value + step + options.value.length) % options.value.length
   document.getElementById(optionId(active.value))?.scrollIntoView({ block: 'nearest' })
 }
-onBeforeUnmount(stopSearch)
+onBeforeUnmount(() => { stopSearch(); releaseOption() })
 </script>
 
 <style scoped>
@@ -162,7 +192,7 @@ onBeforeUnmount(stopSearch)
 .city-entry { display: flex; align-items: center; gap: .5rem; width: 100%; }
 .city-entry > input { min-width: 0; width: 100%; }
 .city-results { position: absolute; z-index: 12; top: calc(100% + 5px); width: min(21rem, 78vw); max-width: calc(100vw - 48px); background: #fff; color: #17354d; border: 1px solid #c8dce9; border-radius: 12px; box-shadow: 0 10px 26px #16324b26; padding: 4px; }
-.city-results ul { list-style: none; padding: 0; margin: 0; max-height: 15rem; overflow: auto; }
+.city-results ul { list-style: none; padding: 0; margin: 0; max-height: 15rem; overflow: auto; touch-action: pan-y; }
 .city-results li, .city-status { display: flex; gap: .5rem; align-items: center; padding: .65rem .75rem; border-radius: 8px; }
 .city-results li { cursor: pointer; min-height: 40px; }
 .city-results li:hover, .city-results li[aria-selected="true"] { background: #eaf5fb; }
