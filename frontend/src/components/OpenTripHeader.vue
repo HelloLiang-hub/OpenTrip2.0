@@ -20,7 +20,9 @@ function closeFromKeyboard() {
 onMounted(() => document.addEventListener('pointerdown', closeOutside))
 onUnmounted(() => document.removeEventListener('pointerdown', closeOutside))
 function leaveHeader(event: FocusEvent) {
-  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) expanded.value = false
+  // Safari 触摸菜单链接时可能先失焦、再触发点击，不能把空焦点当成离开菜单。
+  const next = event.relatedTarget
+  if (next instanceof Node && !header.value?.contains(next)) expanded.value = false
 }
 watch(() => route.fullPath, () => expanded.value = false)
 defineProps<{ overScenery?: boolean }>()
@@ -32,7 +34,7 @@ defineProps<{ overScenery?: boolean }>()
       <RouterLink class="ot-logo" to="/" aria-label="OpenTrip 旅行路书首页">
         <img class="ot-wordmark" :src="overScenery ? '/art/opentrip-wordmark-light.svg' : '/art/opentrip-wordmark.svg'" alt="" width="262" height="64">
       </RouterLink>
-      <button class="trip-menu" type="button" ref="toggle" :aria-expanded="expanded" aria-controls="trip-navigation" aria-label="站点菜单" @click="expanded = !expanded; toggle?.focus()">
+      <button class="trip-menu" type="button" ref="toggle" :aria-expanded="expanded" aria-controls="trip-navigation" aria-label="站点菜单" @click="expanded = !expanded">
         <CloseOutlined v-if="expanded" /><MenuOutlined v-else />
       </button>
       <nav id="trip-navigation" :class="{ expanded }" @click="expanded = false" class="ot-head-end" aria-label="站点导航">
