@@ -17,6 +17,7 @@ from starlette.websockets import WebSocketDisconnect
 from backend.app.api.main import app
 from backend.app.api.routes import trip
 from backend.app.club import store, secrets_file
+from backend.app.services.destination_cities import Destination
 
 assert os.environ.get("OPENTRIP_TEST_ISOLATED") == "1", "Refusing to test against live data"
 assert store.ENABLED and store.LOCAL_HTTP and str(store.DATA).startswith("/tmp/") and not store.DB.exists()
@@ -42,6 +43,9 @@ class ClubAcceptance(unittest.TestCase):
             old.execute("INSERT INTO invites(id,digest,label,expires,max_uses,created) VALUES(?,?,?,?,?,?)",
                         ("legacy",store.digest("synthetic-legacy-code"),"old invite",store.now()+3600,1,1))
         with contextlib.ExitStack() as stack:
+            async def city_fixture(client, code, name):
+                return Destination("青岛市","370200","山东省") if (code,name) == ("370200","青岛市") else None
+            stack.enter_context(patch.object(trip,"validate_city",city_fixture))
             admin = stack.enter_context(TestClient(app,base_url=store.ORIGIN,headers={"Origin":store.ORIGIN}))
             a = stack.enter_context(TestClient(app,base_url=store.ORIGIN,headers={"Origin":store.ORIGIN}))
             b = TestClient(app,base_url=store.ORIGIN,headers={"Origin":store.ORIGIN})
@@ -104,7 +108,7 @@ class ClubAcceptance(unittest.TestCase):
             self.assertNotIn("openai",a.get("/api/settings/public").text)
             uid=a.get("/api/auth/session").json()["user"]["id"]
             self.assertEqual(admin.patch("/api/admin/users/"+uid,json={"quota":1}).status_code,200)
-            payload={"city":"青岛","start_date":"2027-04-10","end_date":"2027-04-10","travel_days":1,"transportation":"步行","accommodation":"经济型酒店"}
+            payload={"cities":[{"city":"青岛市","city_adcode":"370200","days":1}],"start_date":"2027-04-10","end_date":"2027-04-10","travel_days":1,"transportation":"步行","accommodation":"经济型酒店"}
             blocked = a.post("/api/trip/plan",headers={"Idempotency-Key":"unique-acceptance-missing"},json=payload)
             self.assertEqual(blocked.status_code,503,blocked.text)
             self.assertIn("未扣生成额度",blocked.json()["detail"])

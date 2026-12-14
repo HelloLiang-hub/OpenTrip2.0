@@ -16,10 +16,25 @@ from ...models.schemas import (
 )
 from ...services.amap_service import get_amap_service
 from ...services import place_tools
+from ...services.destination_cities import CityDirectoryUnavailable, search_cities
 
 router = APIRouter(prefix="/map", tags=["地图服务"])
 
 
+
+
+@router.get("/cities", summary="搜索国内行程城市")
+async def destination_city_search(q: str = Query(..., min_length=1, max_length=30)):
+    """只提供可选城市，不返回任意 POI 或行政省份。"""
+    query = q.strip()
+    if not query:
+        return []
+    try:
+        async with httpx.AsyncClient(timeout=8) as client:
+            choices = await search_cities(client, query)
+        return [choice.public() for choice in choices]
+    except CityDirectoryUnavailable:
+        raise HTTPException(503, "暂时无法查询城市，请稍后重试。") from None
 
 
 @router.get(

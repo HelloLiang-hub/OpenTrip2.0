@@ -11,7 +11,7 @@ import random
 import logging
 import threading
 import time
-from collections import OrderedDict, deque
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlparse
@@ -25,47 +25,7 @@ from .xhs_sign.sign_util import generate_request_params, splice_str, generate_x_
 logger = logging.getLogger(__name__)
 _amap_geocode_warning_lock = threading.Lock()
 _amap_geocode_warning_keys: set[tuple[str, str]] = set()
-_amap_geocode_rate_lock = threading.Lock()
-_amap_geocode_request_times = deque()
-_AMAP_GEOCODE_RATE_LIMIT = 3
-_AMAP_GEOCODE_RATE_WINDOW = 1.0
 
-
-def _wait_for_amap_geocode_slot() -> None:
-    """限制高德地理编码请求启动速率，避免超过官方 3 次/秒上限。"""
-    while True:
-        wait_seconds = 0.0
-        now = time.monotonic()
-        with _amap_geocode_rate_lock:
-            while (
-                _amap_geocode_request_times
-                and now - _amap_geocode_request_times[0] >= _AMAP_GEOCODE_RATE_WINDOW
-            ):
-                _amap_geocode_request_times.popleft()
-
-            if len(_amap_geocode_request_times) < _AMAP_GEOCODE_RATE_LIMIT:
-                _amap_geocode_request_times.append(now)
-                return
-
-            wait_seconds = _AMAP_GEOCODE_RATE_WINDOW - (
-                now - _amap_geocode_request_times[0]
-            )
-
-        if wait_seconds > 0:
-            time.sleep(wait_seconds)
-
-
-class XHSCookieExpiredError(Exception):
-    """小红书 Cookie 过期致命异常，用于向前端报警"""
-    pass
-
-
-class XHSFetchError(Exception):
-    """小红书普通抓取异常；区别于 Cookie 过期/风控。"""
-    pass
-
-
-# ============ Cookie 处理 ============
 
 def normalize_xhs_cookie(cookie: str) -> str:
     """兼容 Cookie 请求头字符串和浏览器导出的 JSON Cookie 列表。"""
@@ -254,7 +214,6 @@ def _geocode_amap_raw(address: str, city: str) -> Optional[dict]:
         return None
 
     params = {
-        "key": settings.vite_amap_web_key,
         "address": address,
         "output": "JSON",
     }
@@ -262,9 +221,12 @@ def _geocode_amap_raw(address: str, city: str) -> Optional[dict]:
         params["city"] = city
 
     try:
-        _wait_for_amap_geocode_slot()
-        resp = httpx.get("https://restapi.amap.com/v3/geocode/geo", params=params, timeout=5, trust_env=False)
-        data = resp.json()
+        import asyncio
+        from .stay_routing import amap
+        async def query():
+            async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
+                return await amap(client, "/v3/geocode/geo", **params)
+        data = asyncio.run(query())
         if data.get("status") == "1" and data.get("geocodes"):
             location = data["geocodes"][0].get("location", "")
             if not location:

@@ -19,6 +19,7 @@ class CityStay(BaseModel):
     days: int = Field(..., description="在该城市停留天数", ge=1, le=30)
     booked_hotel_poi_id: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,40}$")
     map_city: Optional[str] = Field(default=None, max_length=60)
+    city_adcode: Optional[str] = Field(default=None, pattern=r"^[0-9]{6}$")
     arrival_station: Optional[str] = Field(default=None, max_length=100)
     arrival_time: Optional[str] = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
     booked_hotel: str = Field(default="", max_length=160, description="已订酒店的完整名称")
@@ -110,7 +111,7 @@ class AmapAttractionPhoto(BaseModel):
 
 
 MapIssue = Literal["missing_key", "key_rejected", "rate_limited", "provider_unavailable",
-                   "not_found", "missing_endpoint", "no_route", "same_point"]
+                   "quota_exhausted", "queue_timeout", "budget_exhausted", "not_found", "missing_endpoint", "no_route", "same_point"]
 
 
 class DiningStop(BaseModel):
@@ -229,6 +230,7 @@ class DayPlan(BaseModel):
     hotel_alternatives: list[Hotel] = Field(default_factory=list)
     hotel_reason: Optional[str] = None
     map_city: Optional[str] = None
+    city_adcode: Optional[str] = None
     no_driving: bool = False
     prefer_less_walking: bool = False
     arrival_time: Optional[str] = None

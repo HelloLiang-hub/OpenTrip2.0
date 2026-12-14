@@ -23,7 +23,12 @@
                   <button class="ot-city-remove" type="button" :aria-label="'移除第 ' + (index + 1) + ' 个城市'" @click="removeCity(index)">移除</button>
                 </div>
                 <div class="ot-trip-fields" :class="{ 'ot-extra-city': index > 0 }">
-                  <label class="ot-trip-field ot-city-field" :for="'city-' + item.key">目的地<span class="city-entry"><SearchOutlined /><input :id="'city-' + item.key" v-model.trim="item.city" @input="clearConfirmedHotel(item)" required placeholder="输入城市名称" maxlength="40"></span></label>
+                  <div class="ot-trip-field ot-city-field">
+                    <label :for="'city-' + item.key">目的地</label>
+                    <CityPicker :input-id="'city-' + item.key" :city="item.city" :adcode="item.city_adcode"
+                      @change-text="item.city = $event; item.city_adcode = undefined; item.map_city = undefined; clearConfirmedHotel(item)"
+                      @select="item.city = $event.name; item.city_adcode = $event.adcode; item.map_city = $event.name" />
+                  </div>
                   <label v-if="index === 0" class="ot-trip-field ot-departure-field" for="departure-date">
                     出发日期
                     <span class="ot-date-control">
@@ -142,7 +147,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { EnvironmentOutlined, SlidersOutlined, HistoryOutlined, ArrowRightOutlined, DownOutlined, CheckCircleFilled, PlusOutlined, MinusOutlined, CalendarOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { EnvironmentOutlined, SlidersOutlined, HistoryOutlined, ArrowRightOutlined, DownOutlined, CheckCircleFilled, PlusOutlined, MinusOutlined, CalendarOutlined, RightOutlined } from '@ant-design/icons-vue'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -151,6 +156,7 @@ import { generateTripPlan, getTripHistory, resumeTripPlan } from '@/services/api
 import { getCurrentLocale } from '@/i18n'
 import OpenTripHeader from '@/components/OpenTripHeader.vue'
 import PlacePicker from '@/components/PlacePicker.vue'
+import CityPicker from '@/components/CityPicker.vue'
 import PlanningProgress from '@/components/PlanningProgress.vue'
 import type { TripFormData, TripProgressCity, TripTaskStage, TripHistoryItem, CityStay } from '@/types'
 import dayjs from 'dayjs'
@@ -336,10 +342,12 @@ function revealInvalidField(event: Event) {
 }
 
 const handleSubmit = async () => {
-  // 校验：至少一个城市名非空
-  const validCities = formData.cities.filter(cs => cs.city.trim())
-  if (validCities.length !== formData.cities.length) {
-    message.error(t('home.atLeastOneCity'))
+  // 自由输入只用于搜索；每一站必须选中官方区划。
+  const validCities = formData.cities
+  const missing = validCities.find(cs => !cs.city_adcode)
+  if (missing) {
+    message.error('请从下拉列表选择每一站的城市。')
+    document.getElementById('city-' + missing.key)?.focus()
     return
   }
   if (!formData.start_date) {
@@ -364,7 +372,7 @@ const handleSubmit = async () => {
     sessionStorage.removeItem('graphData')
     sessionStorage.removeItem('planId')
 
-    const citiesPayload: CityStay[] = validCities.map(cs => ({ city: cs.city.trim(), days: cs.days || 1, booked_hotel: cs.booked_hotel?.trim() || '', booked_hotel_poi_id: cs.booked_hotel_poi_id, arrival_station:cs.arrival_station || undefined, arrival_time:cs.arrival_time || undefined }))
+    const citiesPayload: CityStay[] = validCities.map(cs => ({ city: cs.city.trim(), city_adcode: cs.city_adcode, days: cs.days || 1, booked_hotel: cs.booked_hotel?.trim() || '', booked_hotel_poi_id: cs.booked_hotel_poi_id, arrival_station:cs.arrival_station || undefined, arrival_time:cs.arrival_time || undefined }))
     const endDate = computedEndDate.value!
 
     const requestData: TripFormData = {

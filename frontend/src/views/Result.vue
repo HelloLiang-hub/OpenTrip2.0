@@ -387,7 +387,8 @@ const mapReturn = ref<{ day: number; sourceId: string } | null>(null)
 const activePin = ref<number | null>(null)
 const budgetOpen = ref('')
 const mapIssueText = (issue?: MapIssue | null) => issue ? ({
-  missing_key:'缺少高德 Web 服务 Key', key_rejected:'高德 Web 服务鉴权失败', rate_limited:'高德限流或额度不足',
+  missing_key:'缺少高德 Web 服务 Key', key_rejected:'高德 Web 服务鉴权失败', rate_limited:'高德请求过于频繁，暂未定位',
+  quota_exhausted:'高德调用额度不足，暂未定位', queue_timeout:'高德搜索排队超时', budget_exhausted:'本次行程的地图调用已达上限',
   provider_unavailable:'高德暂未返回结果', not_found:'未找到匹配地点', missing_endpoint:'路线端点未定位',
   no_route:'高德未返回此交通方式路线', same_point:'与上一站同一位置',
 }[issue] || '') : ''
