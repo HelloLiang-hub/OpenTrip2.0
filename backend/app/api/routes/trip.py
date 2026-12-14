@@ -28,6 +28,7 @@ from ...services.agent_budget import RunBudget, budget as agent_budget
 from ...services.knowledge_graph_service import build_knowledge_graph
 from ...services.place_tools import lookup_poi
 from ...services.qweather import refresh_for_days
+from ...services.destination_cities import CityDirectoryUnavailable, validate_city
 from ...services import meituan_hotel
 from ...services.stay_routing import (amap_key, clean, enrich_routes, poi_average_spend, poi_hotel_rating,
                               position, restore_boundary_placeholders, same_city, saved_leg_index)
@@ -334,6 +335,19 @@ async def _update_task_state(
 )
 async def plan_trip(request: TripRequest, http: Request):
     """提交旅行规划任务（立即返回 task_id）。"""
+    # 先校验城市，再进入队列或扣额度；仅影响新建任务，不更改历史快照。
+    if any(not stay.city_adcode for stay in request.cities):
+        raise HTTPException(422, "请从目的地下拉列表选择国内城市。")
+    try:
+        async with httpx.AsyncClient(timeout=8) as client:
+            for stay in request.cities:
+                selected = await validate_city(client, stay.city_adcode, stay.city)
+                if selected is None:
+                    raise HTTPException(422, "目的地不是有效城市，请重新选择。")
+                stay.city = stay.map_city = selected.name
+            request.city = request.cities[0].city
+    except CityDirectoryUnavailable:
+        raise HTTPException(503, "暂时无法校验目的地，请稍后重试。此次未扣额度。") from None
     task_id = uuid.uuid4().hex if club.ENABLED else str(uuid.uuid4())[:8]
     state = _create_task_state(task_id)
     if club.ENABLED:

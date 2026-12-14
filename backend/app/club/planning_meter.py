@@ -243,6 +243,9 @@ def model_usage(model, usage):
 
 def sanitize_tool_args(action, raw):
     """仅保留可供管理员排查的参数白名单；异常文本宁可省略。"""
+    if action == "amap" and isinstance(raw,dict):
+        allowed = set(AMAP_SERVICES.values()) | {"other"}
+        return {"service":raw["service"]} if raw.get("service") in allowed else {}
     if action not in TOOL_FIELDS or not isinstance(raw,str) or len(raw)>4096:
         return {}
     try:
@@ -277,7 +280,7 @@ def agent_event(phase, action, outcome, *, elapsed_ms=0, day=None, round=None, t
     actions = {"research","model","routes","patch","result","resolve_location","compare_routes","find_hotels",
                "search_nearby","lookup_guides","amap","tavily","hotel_search","meituan_hotel","edit_preview","edit_commit","draft_format","format_recovery"}
     outcomes = {"ok","failed","budget","hit","unavailable","invalid","accepted","rejected","schedule_conflict",
-                "walking_limit","unresolved_place","missing_route","partial","no_change","complete",
+                "queued","retry","coalesced","queue_timeout","walking_limit","unresolved_place","missing_route","partial","no_change","complete",
                 "selected","fallback_no_match","fallback_timeout","fallback_unavailable","draft_invalid_json","draft_day_count","draft_day_shape","draft_missing_stops","draft_tools_at_end"}
     if not trip_id or phase not in valid or action not in actions or outcome not in outcomes:
         return

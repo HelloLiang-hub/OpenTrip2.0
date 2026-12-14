@@ -22,7 +22,7 @@ from ..services.attraction_research import search_tavily_guides
 from ..services.llm_service import get_llm
 from ..services.place_tools import named_restaurants, nearby
 from ..services.stay_routing import (HOTEL_TYPES, amap, choose_hotel, clean, enrich_routes, km, mode_for,
-                                    position, route_stops, same_city, select_taxi, set_amap_photos, should_compare_taxi, transit_departure_slot)
+                                    position, route_stops, same_city, select_taxi, set_amap_photos, should_compare_taxi, transit_departure_slot, verified_poi)
 
 
 CITY_ALIASES = {"阿那亚": "秦皇岛", "北戴河": "秦皇岛", "乌镇": "嘉兴", "鼓浪屿": "厦门",
@@ -257,6 +257,8 @@ class PlannerRun:
         self.client, self.model, self.progress, self.tavily_key = client, model, progress, tavily_key
         self.use_meituan = use_meituan
         self.anchor_candidates = {}
+        self.city_codes = {}
+        self.location_issues = {}
         self.resolved_cities = {}
         self.search_cache = {}
         self.start = monotonic()
@@ -290,6 +292,14 @@ class PlannerRun:
         ck=(city,key_name(name))
         if ck in self.anchor_candidates:
             return self.anchor_candidates[ck]
+        if (code := self.city_codes.get(city)):
+            match, issue = await verified_poi(self.client, city, name, city_adcode=code)
+            if match:
+                self.location_issues.pop(ck, None)
+                self.anchor_candidates[ck] = match[1]
+                return match[1]
+            self.location_issues[ck] = issue
+            return {}
         result=await amap(self.client,"/v3/place/text",keywords=name,city=city,
                           citylimit="true",offset=15,page=1,extensions="all")
         rows=result.get("pois")
@@ -322,6 +332,10 @@ class PlannerRun:
             cities.update({c.city:mapped,mapped:mapped})
         city=cities.get(args["city"])
         if not city:
+            # 合法别名仍要唯一映射到本次行程选中的规范城市。
+            matches={v for k,v in cities.items() if same_city(k,args["city"])}
+            city=next(iter(matches)) if len(matches)==1 else None
+        if not city:
             raise ValueError("查询超出目的地")
         if name=="lookup_guides":
             return {"source":"public_web","references":await self.search(args["city"],args["place"],args["topic"])}
@@ -338,7 +352,8 @@ class PlannerRun:
                 "status","mode","duration_s","distance_m","walking_distance_m","taxi_reason","transit_duration_s"}}
         row=await self.poi(city,args["place"])
         if not row:
-            return {"status":"not_found"}
+            issue=self.location_issues.get((city,key_name(args["place"])), "not_found")
+            return {"status":"not_found" if issue=="not_found" else "unavailable","issue":issue}
         if name=="resolve_location":
             return {"status":"verified",**{k:row.get(k) for k in ("id","name","address","cityname","location")}}
         if name=="search_nearby":
@@ -451,6 +466,8 @@ class PlannerRun:
                     if map_city not in weather:
                         weather[map_city]=await preferred_weather(self.client,map_city,dates)
             self.resolved_cities[city]=map_city
+            if stay.city_adcode:
+                self.city_codes[map_city]=stay.city_adcode
             if stay.booked_hotel.strip():
                 hotels[i]=await choose_hotel(self.client,map_city,stay.booked_hotel,req.accommodation,"","",
                                               req.transportation,booked_poi_id=stay.booked_hotel_poi_id)
@@ -536,7 +553,7 @@ class PlannerRun:
                 index=len(days)
                 template,spots,meals=raw[index]
                 d=DayPlan(date=(date.fromisoformat(req.start_date)+timedelta(days=index)).isoformat(),day_index=index,
-                          city=stay.city,map_city=map_city,is_transfer_day=bool(idx and not j),
+                          city=stay.city,map_city=map_city,city_adcode=stay.city_adcode,is_transfer_day=bool(idx and not j),
                           transfer_info=clean(template.get("transfer_info"))[:180] if idx and not j else "",
                           description=clean(template.get("description"))[:600],
                           transportation=req.transportation,accommodation=req.accommodation,no_driving=req.no_driving,

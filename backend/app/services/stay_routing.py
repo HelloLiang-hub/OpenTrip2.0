@@ -12,6 +12,8 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from ..config import get_settings
+from .amap_rate_limit import AmapQueueFull, amap_flights, amap_slots
+from .destination_cities import matches_adcode, parent_search_code
 from ..club import planning_meter
 from ..models.schemas import AmapAttractionPhoto, Attraction, DayAnchor, DayPlan, Hotel, Location, MapIssue, RouteLeg, RouteStep
 
@@ -94,31 +96,38 @@ def amap_key():
     return "" if token.lower().startswith("your_") else token
 
 
-async def amap(client, path, *, pace=None, issues=None, **params):
+async def amap(client, path, *, pace=None, issues=None, priority=False, **params):
+    """复用同单成功结果，并合并跨行程同时发出的相同高德请求。"""
     from .agent_budget import budget
     run = budget.get()
-    if run is None:
-        return await _request_amap(client,path,pace=pace,issues=issues,**params)
-    cache_key = (path, tuple(sorted((k,str(v)) for k,v in params.items())))
-    if cache_key in run.amap_cache:
-        run.cache_hits += 1
-        from ..club.planning_meter import agent_event
-        agent_event("cache", "amap", "hit")
-    else:
-        async def fetch():
+    params_key = tuple(sorted((k, str(v)) for k, v in params.items()))
+    cache_key = (path, params_key)
+    shared_key = (amap_key(), path, params_key)
+
+    async def fetch():
+        async def send():
             reasons = []
-            result = await _request_amap(client,path,pace=pace,issues=reasons,**params)
-            return result,reasons
-        run.amap_cache[cache_key] = asyncio.create_task(fetch())
-    result,reasons = await run.amap_cache[cache_key]
-    if reasons:
-        run.amap_cache.pop(cache_key,None)
-        if issues is not None:
-            issues.extend(reasons)
+            data = await _request_amap(client, path, issues=reasons, priority=priority, **params)
+            return data, reasons
+        return await amap_flights.run(shared_key, send, lambda: planning_meter.agent_event(
+            "cache", "amap", "coalesced", tool_args={"service": planning_meter.AMAP_SERVICES.get(path, "other")}))
+    if run is None:
+        result, reasons = await fetch()
+    else:
+        if cache_key in run.amap_cache:
+            run.cache_hits += 1
+            planning_meter.agent_event("cache", "amap", "hit")
+        else:
+            run.amap_cache[cache_key] = asyncio.create_task(fetch())
+        result, reasons = await run.amap_cache[cache_key]
+        if reasons:
+            run.amap_cache.pop(cache_key, None)
+    if reasons and issues is not None:
+        issues.extend(reasons)
     return result
 
 
-async def _request_amap(client: httpx.AsyncClient, path: str, *, pace=None, issues: list[MapIssue] | None = None, **params):
+async def _request_amap(client: httpx.AsyncClient, path: str, *, issues: list[MapIssue] | None = None, priority=False, **params):
     def fail(issue: MapIssue):
         if issues is not None:
             issues.append(issue)
@@ -127,17 +136,27 @@ async def _request_amap(client: httpx.AsyncClient, path: str, *, pace=None, issu
     token = amap_key()
     if not token:
         return fail("missing_key")
+    from .agent_budget import budget
+    run = budget.get()
+    service = planning_meter.AMAP_SERVICES.get(path, "other")
     for delay in (0, 1.1, 2.2):
         if delay:
-            await asyncio.sleep(delay)
-        if pace:
-            await pace()
-        from .agent_budget import budget
-        run = budget.get()
+            from random import uniform
+            planning_meter.agent_event("limit", "amap", "retry", tool_args={"service": service})
+            await asyncio.sleep(delay + uniform(0, .25))
+        if run and not run.can_take("amap"):
+            planning_meter.agent_event("limit","amap","budget")
+            return fail("budget_exhausted")
+        try:
+            waited = await amap_slots.wait(service, priority=priority)
+        except AmapQueueFull:
+            planning_meter.agent_event("limit", "amap", "queue_timeout", tool_args={"service": service})
+            return fail("queue_timeout")
+        if waited >= 50:
+            planning_meter.agent_event("limit", "amap", "queued", elapsed_ms=waited, tool_args={"service": service})
         if run and not run.take("amap"):
-            from ..club.planning_meter import agent_event
-            agent_event("limit","amap","budget")
-            return fail("rate_limited")
+            planning_meter.agent_event("limit","amap","budget")
+            return fail("budget_exhausted")
         try:
             with planning_meter.attempt("amap", planning_meter.AMAP_SERVICES.get(path, "other")) as tracked:
                 response = await client.get(AMAP + path, params={**params, "key": token})
@@ -159,7 +178,9 @@ async def _request_amap(client: httpx.AsyncClient, path: str, *, pace=None, issu
                 continue
             if code in {"10001", "10002", "10005", "10006", "10007", "10009", "10012", "10013"}:
                 return fail("key_rejected")
-            if code in {"10003", "10004", "10010", "10044", "10045"}:
+            if code in {"10003", "10010", "10044", "10045"}:
+                return fail("quota_exhausted")
+            if code == "10004":
                 return fail("rate_limited")
             return data if data.get("status") == "1" else fail("provider_unavailable")
         except (httpx.HTTPError, ValueError, AttributeError):
@@ -436,9 +457,28 @@ def set_amap_photos(spot, row, city):
 
 
 
-def choose_map_poi(rows, city, name, address, *, allow_default=False):
+def choose_map_poi(rows, city, name, address, *, allow_default=False, city_adcode=None):
     if not isinstance(rows, list) or not city:
         return None
+    if city_adcode:
+        # 新行程以区划码验收，不依赖高德返回「大理州」还是「大理市」。
+        rows = [row for row in rows if isinstance(row, dict) and matches_adcode(city_adcode, row.get("adcode"))]
+        if allow_default:
+            goal = poi_name_key(city, re.split(r"[（(]", name, 1)[0])
+            city_prefix = key_text(city)
+            def short(key):
+                return key.removeprefix(city_prefix) or key
+            for row in rows:
+                point = position(row.get("location"))
+                actual = poi_name_key(city, clean(row.get("name")))
+                if point and goal and (short(goal) == short(actual) or same_poi_address(address, clean(row.get("address")))):
+                    return point, row, "exact"
+                if point and goal and actual and min(len(short(goal)), len(short(actual))) >= 2 and (
+                    any(short(actual) == short(goal) + suffix or short(goal) == short(actual) + suffix
+                        for suffix in ("景区", "风景区", "景点"))
+                ):
+                    return point, row, "provider_first"
+            return None
     if allow_default:
         # The request already uses AMap's city limit. For attractions, keep provider order.
         # Every kind of POI may be a usable endpoint; only skip records without coordinates.
@@ -455,7 +495,7 @@ def choose_map_poi(rows, city, name, address, *, allow_default=False):
         return None
     exact = []
     for row in rows:
-        if not isinstance(row, dict) or not same_city(city, clean(row.get("cityname")) or clean(row.get("pname"))):
+        if not isinstance(row, dict) or (not city_adcode and not same_city(city, clean(row.get("cityname")) or clean(row.get("pname")))):
             continue
         point = position(row.get("location"))
         if point and poi_name_key(city, clean(row.get("name"))) == key:
@@ -467,6 +507,32 @@ def choose_map_poi(rows, city, name, address, *, allow_default=False):
     if len(pool) == 1 or all(km(pool[0][0], r[0]) < 0.035 for r in pool):
         return (*pool[0], "exact")
     return None
+
+
+async def verified_poi(client, city, name, address="", *, city_adcode=None, allow_default=True, limit=None):
+    """先按选中城市查；县级市可扩大检索，但候选仍须落在原区划。"""
+    regions = [city_adcode or city]
+    parent = parent_search_code(city_adcode)
+    if parent:
+        regions.append(parent)
+    query = re.split(r"[（(]", name, 1)[0].strip() if city_adcode else name
+    for region in regions:
+        issues = []
+        async def fetch():
+            return await amap(client, "/v3/place/text", keywords=query, city=region,
+                              citylimit="true", offset=15, page=1, extensions="all", issues=issues, priority=allow_default)
+        if limit:
+            async with limit:
+                data = await fetch()
+        else:
+            data = await fetch()
+        if issues:
+            return None, issues[-1]
+        match = choose_map_poi(data.get("pois"), city, name, address, allow_default=allow_default,
+                               city_adcode=city_adcode)
+        if match:
+            return match, None
+    return None, "not_found"
 
 
 def hotel_preference_rank(preference: str, poi_type: str) -> int:
@@ -658,16 +724,12 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
     cache = {}
     poi_cache = {}
 
-    async def verify(city, name, address, allow_default):
-        issues = []
-        async with limit:
-            found = await amap(client, "/v3/place/text", keywords=name, city=city, citylimit="true",
-                               offset=15, page=1, extensions="all", pace=pace, issues=issues)
-        return choose_map_poi(found.get("pois"), city, name, address, allow_default=allow_default), (
-            issues[-1] if issues else "not_found"
-        )
+    async def verify(city, name, address, allow_default, city_adcode=None):
+        matched, issue = await verified_poi(client, city, name, address, allow_default=allow_default,
+                                           city_adcode=city_adcode, limit=limit)
+        return matched, issue
 
-    async def verify_spot(city, spot):
+    async def verify_spot(city, spot, city_adcode):
         if manual_poi is not None and spot is target:
             spot.location = position(manual_poi["location"])
             spot.location_match = "manual"
@@ -679,7 +741,7 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
             return
         if (spot.location_match == "manual" or preserve_verified) and spot.location_verified is True:
             return
-        key = (city, spot.name, spot.address, True)
+        key = (city, spot.name, spot.address, True, city_adcode)
         if key not in poi_cache:
             poi_cache[key] = asyncio.create_task(verify(*key))
         match, issue = await poi_cache[key]
@@ -716,7 +778,7 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
                 day.hotel_status = "confirmed_location"
                 day.route_legs = []
             return
-        key = (day.map_city or day.city, hotel.name, hotel.address or "", False)
+        key = (day.map_city or day.city, hotel.name, hotel.address or "", False, day.city_adcode)
         if key not in poi_cache:
             poi_cache[key] = asyncio.create_task(verify(*key))
         match, _ = await poi_cache[key]
@@ -727,7 +789,7 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
             day.hotel_status = "confirmed_location"
             day.route_legs = []
 
-    await asyncio.gather(*(verify_spot(day.map_city or day.city, spot) for day, spot in todo),
+    await asyncio.gather(*(verify_spot(day.map_city or day.city, spot, day.city_adcode) for day, spot in todo),
                          *(verify_hotel(day) for day in days if target is None and not boundary_only))
 
     async def fetch(start, end, city, mode, slot=None):
@@ -792,7 +854,7 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
         if (mode=="transit" and not day.no_driving
                 and (leg.status!="verified" or compare_slow_transit and should_compare_taxi(leg))):
             if (has_cached_route and previous.mode=="transit" and leg.status!="verified"
-                    and issue in {"rate_limited", "provider_unavailable"}):
+                    and issue in {"rate_limited", "provider_unavailable", "quota_exhausted", "queue_timeout", "budget_exhausted"}):
                 return with_current_schedule(previous, source, destination)
             driving, _ = await route_for("driving")
             leg = select_taxi(leg, driving)

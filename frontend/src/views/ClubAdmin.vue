@@ -15,9 +15,9 @@ type TripUsage={tracked:boolean;status:string;services:UsageService[];agent_even
 const argTitles:Record<string,string>={city:'城市',place:'地点',origin:'起点',destination:'终点',kind:'类别',topic:'主题',area:'片区',check_in:'入住日期',check_out:'离店日期',tier:'住宿偏好'}
 const argOptions:Record<string,string>={parking:'停车场',food:'餐饮',opening:'开放时间',reservation:'预约',opening_reservation:'开放时间与预约',visit:'游览'}
 function renderToolArg(key:string,value:string){return key==='kind'||key==='topic' ? argOptions[value] || value : value}
-const phaseTitles:Record<string,string>={prepare:'收集资料',draft:'生成草稿',verify:'核验',repair:'局部重排',finish:'完成',tool:'工具',service:'服务',cache:'缓存',limit:'预算限制',edit:'局部编辑'}
+const phaseTitles:Record<string,string>={prepare:'收集资料',draft:'生成草稿',verify:'核验',repair:'局部重排',finish:'完成',tool:'工具',service:'服务',cache:'缓存',limit:'限速与预算',edit:'局部编辑'}
 const actionTitles:Record<string,string>={research:'攻略／天气／住宿',model:'规划模型',draft_format:'草稿格式检查',format_recovery:'草稿格式补救',routes:'路线与地点',patch:'调整方案',result:'最终结果',resolve_location:'景点定位',compare_routes:'路段试算',find_hotels:'住宿候选',search_nearby:'查周边',lookup_guides:'定向搜索',edit_preview:'修改预览',edit_commit:'保存修改',amap:'地图服务',tavily:'搜索服务',hotel_search:'酒店查询',meituan_hotel:'住宿选择'}
-const outcomeTitles:Record<string,string>={ok:'成功',partial:'部分可用',complete:'核验完成',budget:'达到上限',hit:'命中，未发外部请求',failed:'失败',invalid:'请求无效',unavailable:'无可用结果',accepted:'已采纳',rejected:'未采纳',no_change:'无变化',draft_invalid_json:'模型未返回完整结构',draft_day_count:'行程天数不匹配',draft_day_shape:'单日数据格式不正确',draft_missing_stops:'单日缺少有效景点',draft_tools_at_end:'模型在结束阶段仍请求工具',schedule_conflict:'发现时间冲突',walking_limit:'步行较多',unresolved_place:'地点未定位',missing_route:'无可用交通路线',selected:'已采用美团候选',fallback_no_match:'无匹配分店，改用高德',fallback_timeout:'美团超时，改用高德',fallback_unavailable:'美团暂不可用，改用高德'}
+const outcomeTitles:Record<string,string>={ok:'成功',partial:'部分可用',complete:'核验完成',budget:'达到上限',hit:'命中，未发外部请求',queued:'高德排队',retry:'高德限流重试',coalesced:'已合并相同高德请求',queue_timeout:'高德排队超时',failed:'失败',invalid:'请求无效',unavailable:'无可用结果',accepted:'已采纳',rejected:'未采纳',no_change:'无变化',draft_invalid_json:'模型未返回完整结构',draft_day_count:'行程天数不匹配',draft_day_shape:'单日数据格式不正确',draft_missing_stops:'单日缺少有效景点',draft_tools_at_end:'模型在结束阶段仍请求工具',schedule_conflict:'发现时间冲突',walking_limit:'步行较多',unresolved_place:'地点未定位',missing_route:'无可用交通路线',selected:'已采用美团候选',fallback_no_match:'无匹配分店，改用高德',fallback_timeout:'美团超时，改用高德',fallback_unavailable:'美团暂不可用，改用高德'}
 type Audit={username:string;action:string;target:string;recorded:number}
 const tabs=[{id:'invites',title:'邀请码'},{id:'users',title:'用户'},{id:'trips',title:'行程'},{id:'statistics',title:'调用统计'},{id:'settings',title:'系统配置'},{id:'audit',title:'操作记录'}] as const
 const tab=ref<(typeof tabs)[number]['id']>('invites')
@@ -239,7 +239,7 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
               </div>
               <section v-if="usage.agent_events?.length" class="club-agent-trace" aria-label="Agent 执行记录">
                 <h4>Agent 执行记录</h4>
-                <p class="club-note">工具 {{ usage.agent_events.filter(e=>e.phase==='tool').length }} 次 · 缓存命中 {{ usage.agent_events.filter(e=>e.phase==='cache').length }} 次 · 采纳调整 {{ usage.agent_events.filter(e=>e.phase==='repair'&&e.outcome==='accepted').length }} 次</p>
+                <p class="club-note">工具 {{ usage.agent_events.filter(e=>e.phase==='tool').length }} 次 · 缓存命中 {{ usage.agent_events.filter(e=>e.outcome==='hit').length }} 次 · 高德合并 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='coalesced').length }} 次 · 高德限流重试 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='retry').length }} 次</p>
                 <ol><li v-for="(event,i) in usage.agent_events" :key="i">
                   <b>{{ phaseTitles[event.phase] || event.phase }} · {{ actionTitles[event.action] || event.action }}</b>
                   <span class="club-provider-tag">{{ event.provider === 'opentrip' ? 'OpenTrip' : providerTitles[event.provider || ''] || '—' }}</span>

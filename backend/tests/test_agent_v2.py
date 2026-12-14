@@ -25,16 +25,18 @@ def fixture_poi(name):
     if name not in LOC:
         return {}
     return {"id":f"P{list(LOC).index(name)}","name":name,"location":LOC[name],"address":"海滨路",
-            "cityname":"秦皇岛市","type":"旅馆" if name=="固定酒店" else "景点"}
+            "cityname":"秦皇岛市","adcode":"130302","type":"旅馆" if name=="固定酒店" else "景点"}
 
 def fake_provider(request):
     q=request.url.params
     p=request.url.path
     assert request.url.host=="restapi.amap.com"
     if p=="/v3/place/text":
-        assert q["city"]=="秦皇岛"
+        assert q["city"] in {"秦皇岛","秦皇岛市","130300"}
         item=fixture_poi(q["keywords"])
         result={"pois":[item] if item else []}
+    elif p=="/v3/config/district":
+        result={"districts":[{"name":"秦皇岛市","adcode":"130300","level":"city","districts":[]}]}
     elif p=="/v3/place/detail":
         v=next((x for x in LOC if fixture_poi(x)["id"]==q["id"]),None)
         result={"pois":[fixture_poi(v)] if v else []}
@@ -56,12 +58,13 @@ class Model:
     def __init__(self):
         self.tool_results=[]
         self.invocations=0
+        self.city="阿那亚"
     def agent_turn(self,msg,tools):
         self.invocations+=1
         text=msg[-1]["content"]
         if "只修复指定" in text and tools:
             return {"role":"assistant","tool_calls":[{"id":"tool_01","type":"function","function":{
-                "name":"compare_routes","arguments":json.dumps({"city":"阿那亚","origin":"必去礼堂","destination":"艺术馆"},ensure_ascii=False)}}]}
+                "name":"compare_routes","arguments":json.dumps({"city":self.city,"origin":"必去礼堂","destination":"艺术馆"},ensure_ascii=False)}}]}
         if msg[-1]["role"]=="tool":
             self.tool_results.append(json.loads(text))
             data={"attractions":[spot("必去礼堂","09:00"),spot("艺术馆","10:00"),spot("海岸","11:00")]}
@@ -102,8 +105,11 @@ def test_real_graph_self_repairs_and_preserves_fixed_data(faked):
 def test_http_submit_preview_atomic_reject_stale_and_undo(faked,monkeypatch,tmp_path):
     monkeypatch.setattr(trip,"_tasks",{})
     monkeypatch.setattr(trip,"_TASKS_DATA_DIR",tmp_path)
+    faked.city="秦皇岛市"
+    selected={**INPUT,"cities":[{**INPUT["cities"][0],"city":"秦皇岛市","city_adcode":"130300"}]}
     with TestClient(app) as c:
-        response=c.post("/api/trip/plan",json=INPUT)
+        assert c.post("/api/trip/plan",json=INPUT).status_code==422
+        response=c.post("/api/trip/plan",json=selected)
         assert response.status_code==200,response.text
         tid=response.json()["task_id"]
         with c.websocket_connect(f"/api/trip/ws/{tid}") as connection:
@@ -143,7 +149,7 @@ def test_budget_caps_physical_attempts_and_reuses_in_flight(monkeypatch):
                 a,b=await asyncio.gather(*(stay_routing.amap(client,"/v3/place/text",city="青岛") for _ in range(2)))
                 issues=[]
                 assert not await stay_routing.amap(client,"/v3/place/text",city="上海",issues=issues)
-            assert a==b and len(observed)==1 and run.cache_hits==1 and issues==["rate_limited"]
+            assert a==b and len(observed)==1 and run.cache_hits==1 and issues==["budget_exhausted"]
         finally:
             budget.reset(t)
     asyncio.run(run())

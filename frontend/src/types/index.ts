@@ -4,6 +4,7 @@ export interface CityStay {
   city: string
   days: number
   map_city?: string
+  city_adcode?: string
   arrival_station?: string
   arrival_time?: string
   booked_hotel?: string
@@ -28,7 +29,7 @@ export interface MapPlace {
 export type NearbyKind = 'transit' | 'parking' | 'food'
 
 export type MapIssue = 'missing_key' | 'key_rejected' | 'rate_limited' | 'provider_unavailable' |
-  'not_found' | 'missing_endpoint' | 'no_route' | 'same_point'
+  'quota_exhausted' | 'queue_timeout' | 'budget_exhausted' | 'not_found' | 'missing_endpoint' | 'no_route' | 'same_point'
 
 export interface AmapAttractionPhoto { url: string; city: string; place_name: string }
 
@@ -118,6 +119,7 @@ export interface DayAnchor { poi_id: string; name: string; address: string; loca
 
 export interface DayPlan {
   map_city?: string
+  city_adcode?: string
   planning_issues?: string[]
   parking_hint?: { name: string; address: string; near: string; poi_id: string }
   food_hints?: { name: string; address: string; near: string; poi_id: string; meal: string; anchor_poi_id?: string; cuisine?: string; signature_dishes?: string[] }[]
@@ -312,4 +314,11 @@ export interface TripChatRequest {
 export interface TripChatResponse {
   success: boolean
   reply: string
+}
+
+export interface DestinationCity {
+  name: string
+  adcode: string
+  province: string
+  parent: string
 }
