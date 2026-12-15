@@ -16,7 +16,6 @@ const phases = computed(() => [
   { key:'routing', title:'核验交通路线', source:'高德地图' },
   { key:'repair', title:'按核验结果修正', source:'规划 Agent' },
   { key:'finalizing', title:'整理路书和顺路建议', source:'行程核验' },
-  { key:'graph_building', title:'整理关系图谱', source:'结果整理' },
 ])
 const current = computed(() => props.stage === 'completed' ? phases.value.length :
   phases.value.findIndex(phase => phase.key === props.stage))

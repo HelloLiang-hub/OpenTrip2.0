@@ -25,7 +25,6 @@ from ...models.schemas import DayAnchor, DayPlan, Hotel, TripPlan, TripPlanRespo
 from ...agents.trip_planner_agent import replace_budget
 from ...services.itinerary_edits import Edit, alternatives, create_preview
 from ...services.agent_budget import RunBudget, budget as agent_budget
-from ...services.knowledge_graph_service import build_knowledge_graph
 from ...services.place_tools import lookup_poi
 from ...services.qweather import refresh_for_days
 from ...services.destination_cities import CityDirectoryUnavailable, validate_city
@@ -468,21 +467,11 @@ async def _run_trip_planning(task_id: str, request: TripRequest):
         if _user_id and os.getenv("ENABLE_USER_MEMORY", "false").lower() == "true":
             asyncio.create_task(_save_preferences_after_trip(_user_id, request, trip_plan))
 
-        await _update_task_state(
-            task_id,
-            status="processing",
-            stage="graph_building",
-            progress=95,
-            message="正在构建知识图谱...",
-        )
-        graph_data = build_knowledge_graph(trip_plan, language=getattr(request, 'language', 'zh') or 'zh')
-
         trip_result = TripPlanResponse(
             success=True,
             message="旅行计划生成成功",
             plan_id=task_id,
             data=trip_plan,
-            graph_data=graph_data,
         )
 
         print(f"✅ 任务 {task_id} 完成")
@@ -1033,8 +1022,8 @@ async def preview_edit(task_id: str, day_index: int, edit: Edit, request: Reques
     replace_budget(base)
     base.revision+=1
     base.can_undo_edit=True
-    result2={**result,"data":base.model_dump(mode="json"),
-             "graph_data":build_knowledge_graph(base,language=req.language or "zh")}
+    result2={**result,"data":base.model_dump(mode="json")}
+    result2.pop("graph_data", None)
     now=monotonic()
     for key in tuple(_edit_previews):
         if _edit_previews[key][0]<=now:

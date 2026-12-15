@@ -159,6 +159,8 @@
     "exportImage": "Export Guide",
     "exportPdf": "Export as PDF",
     "side": {
+      "checklist": "Packing checklist",
+      "expenses": "Trip expenses",
       "overview": "Overview",
       "budget": "Budget",
       "map": "Attraction Map",

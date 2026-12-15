@@ -54,10 +54,10 @@
 .ot-roadbook .ot-over-note .ot-check button {grid-column:2;justify-self:start}
 .ot-roadbook .ot-over-note .ot-warn {color:#755528;background:#f5e9cf }
 
-.ot-roadbook .ot-ed-panel-budget { max-width:950px;width:100%;margin:auto }
-.ot-roadbook .ot-ed-panel-budget .ot-x-content {border-radius:9px;padding:clamp(18px,4vw,40px);box-shadow:none}
-.ot-roadbook .ot-ed-panel-budget .ot-x-panelhead {margin:0;padding:0;border:0}
-.ot-roadbook .ot-ed-panel-budget .ot-x-panelhead h2 {font:700 clamp(26px,3.7vw,44px)/1.2 var(--serif)}
+.ot-roadbook :is(.ot-ed-panel-checklist,.ot-ed-panel-expenses) { max-width:950px;width:100%;margin:auto }
+.ot-roadbook :is(.ot-ed-panel-checklist,.ot-ed-panel-expenses) .ot-x-content {border-radius:9px;padding:clamp(18px,4vw,40px);box-shadow:none}
+.ot-roadbook :is(.ot-ed-panel-checklist,.ot-ed-panel-expenses) .ot-x-panelhead {margin:0;padding:0;border:0}
+.ot-roadbook :is(.ot-ed-panel-checklist,.ot-ed-panel-expenses) .ot-x-panelhead h2 {font:700 clamp(26px,3.7vw,44px)/1.2 var(--serif)}
 .ot-roadbook .ot-x-budget-top {border-radius:0;background:transparent;align-items:end;justify-content:space-between;padding:20px 0 10px;margin:0;gap:4px 15px}
 .ot-roadbook .ot-x-budget-top div {display:grid}
 .ot-roadbook .ot-x-budget-top strong {font:700 clamp(39px,6.8vw,84px)/1.03 var(--serif);letter-spacing:-.035em;color:var(--atlas-deep)}

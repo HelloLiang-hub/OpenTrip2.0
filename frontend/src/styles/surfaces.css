@@ -281,3 +281,9 @@
     background: linear-gradient(to bottom, transparent 73%, var(--intro-ink) 100%);
   }
 }
+
+@media(max-width:760px) {
+  /* 待办和账单的浮钮改为页尾入口，不遮挡清单文字和保存按钮。 */
+  .ot.ot-results:has(.ot-tt-launch--tool) {padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px))}
+  .ot.ot-results .ot-tt-launch--tool {position:relative;inset:auto;margin:0 12px 0 auto;display:flex}
+}
