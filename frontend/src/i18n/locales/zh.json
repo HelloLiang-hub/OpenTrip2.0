@@ -142,7 +142,7 @@
       "done": "完成！"
     },
     "messages": {
-      "travelDaysTooLong": "旅行天数不能超过 30 天",
+      "travelDaysTooLong": "全程合计最多 {max} 天",
       "endDateEarlier": "结束日期不能早于开始日期",
       "selectDate": "请选择日期",
       "generateSuccess": "旅行计划生成成功!",

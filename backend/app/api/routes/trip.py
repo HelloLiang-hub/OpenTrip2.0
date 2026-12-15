@@ -334,7 +334,13 @@ async def _update_task_state(
 )
 async def plan_trip(request: TripRequest, http: Request):
     """提交旅行规划任务（立即返回 task_id）。"""
-    # 先校验城市，再进入队列或扣额度；仅影响新建任务，不更改历史快照。
+    # 新建行程先检查上限，避免无效请求查询区划、排队或扣额度。
+    # 保留旧请求模型的兼容范围，不影响查看或局部编辑历史行程。
+    if len(request.cities) > 3:
+        raise HTTPException(400, "单次行程最多支持 3 个目的地。")
+    if request.travel_days > 7:
+        raise HTTPException(400, "单次行程全程合计最多 7 天。")
+    # 校验城市后再进入队列或扣额度。
     if any(not stay.city_adcode for stay in request.cities):
         raise HTTPException(422, "请从目的地下拉列表选择国内城市。")
     try:
@@ -354,8 +360,6 @@ async def plan_trip(request: TripRequest, http: Request):
         key = http.headers.get("idempotency-key") or uuid.uuid4().hex
         if not re.fullmatch(r"[A-Za-z0-9_-]{12,100}",key):
             raise HTTPException(400,"提交标识无效。")
-        if request.travel_days > 14:
-            raise HTTPException(400,"亲友版单次行程限 14 天。")
         if not get_settings().tavily_api_key.strip():
             msg = ("请在管理后台 → 系统配置填写 Tavily API Key，再提交规划。" if user["role"] == "admin"
                    else "攻略搜索还没配置，请联系管理员。此次未扣生成额度。")

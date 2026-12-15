@@ -889,8 +889,10 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
     if hotel_groups:
         # Run each city's bounded POI search after attraction verification; the same
         # route cache below is shared between finalist scoring and the saved itinerary.
-        # 跨城共用美团限速，但给第二城等候时间；保留高德兜底及最终路线的时间。
-        queue_by_city=len(hotel_groups)>1
+        # 单城和多城共用队列；同一份路书的总等待时间有上限。
+        from .meituan_hotel import HotelWaitBudget
+        hotel_wait=HotelWaitBudget()
+        multiple_groups=len(hotel_groups)>1
         deadline=monotonic()+min(110,60+30*(len(hotel_groups)-1))
         for indexes, preference in hotel_groups:
             group=[days[i] for i in indexes]
@@ -902,14 +904,16 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
                 outcome="fallback_no_match"
                 try:
                     chosen=await asyncio.wait_for(
-                        apply_planning_hotels(group,preference,wait_for_slot=queue_by_city),
-                        timeout=min(55,remaining) if queue_by_city else remaining,
+                        apply_planning_hotels(group,preference,wait_budget=hotel_wait),
+                        timeout=min(55,remaining) if multiple_groups else remaining,
                     )
                     if chosen:
                         outcome="selected"
                 except TimeoutError:
                     outcome="fallback_timeout"
-                except (HotelReferenceError, ValueError, OSError, httpx.HTTPError):
+                except HotelReferenceError as exc:
+                    outcome="fallback_queue_timeout" if exc.reason=="queue_timeout" else "fallback_unavailable"
+                except (ValueError, OSError, httpx.HTTPError):
                     outcome="fallback_unavailable"
                 planning_meter.agent_event("verify","meituan_hotel",outcome,day=group[0].day_index+1,
                                             elapsed_ms=round((monotonic()-started)*1000),
