@@ -159,6 +159,8 @@
     "exportImage": "旅のしおりを出力",
     "exportPdf": "PDF として保存",
     "side": {
+      "checklist": "出発チェックリスト",
+      "expenses": "旅行支出",
       "overview": "旅程概要",
       "budget": "予算内訳",
       "map": "観光地マップ",

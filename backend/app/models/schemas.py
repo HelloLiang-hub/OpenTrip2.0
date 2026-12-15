@@ -284,6 +284,13 @@ class Budget(BaseModel):
     total: int = Field(default=0, description="总费用")
 
 
+class DepartureSuggestion(BaseModel):
+    """规划智能体给出的出发前物品或资料建议。"""
+    title: str = Field(min_length=1,max_length=34)
+    detail: str = Field(default="",max_length=70)
+    group: Literal["essentials", "documents", "on_the_road"] = "on_the_road"
+
+
 class TripPlan(BaseModel):
     """旅行计划"""
     city: str = Field(..., description="主城市(兼容)/首个城市")
@@ -297,6 +304,7 @@ class TripPlan(BaseModel):
     can_undo_edit: bool = False
     overall_suggestions: str = Field(..., description="总体建议")
     budget: Optional[Budget] = Field(default=None, description="预算信息")
+    departure_suggestions: list[DepartureSuggestion] = Field(default_factory=list)
 
 
 # ============ 知识图谱数据模型 ============

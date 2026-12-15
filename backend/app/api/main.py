@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from ..club import store as club
 from ..club.routes import router as club_router, validate_deployment
 from ..config import get_settings, validate_config, print_config
-from .routes import trip, poi, map as map_routes, chat, settings as settings_routes, memory_routes
+from .routes import trip, poi, map as map_routes, chat, settings as settings_routes, memory_routes, departure, expenses
 
 # 获取配置
 settings = get_settings()
@@ -89,6 +89,8 @@ async def club_access(request: Request, call_next):
 # 注册路由
 app.include_router(club_router,prefix="/api")
 app.include_router(trip.router, prefix="/api")
+app.include_router(departure.router, prefix="/api")
+app.include_router(expenses.router, prefix="/api")
 app.include_router(poi.router, prefix="/api")
 app.include_router(map_routes.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")

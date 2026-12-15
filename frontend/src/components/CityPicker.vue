@@ -3,7 +3,7 @@
     <span class="city-entry">
       <SearchOutlined />
       <input :id="inputId" :key="inputVersion" ref="field" :value="draft" role="combobox" autocomplete="off" maxlength="30" required
-        placeholder="搜索并选择国内城市" aria-autocomplete="list" :aria-expanded="open && options.length > 0"
+        placeholder="搜索并选择城市或县" aria-autocomplete="list" :aria-expanded="open && options.length > 0"
         :aria-controls="open && options.length ? listId : undefined"
         :aria-activedescendant="open && options[active] ? optionId(active) : undefined"
         @input="edit" @compositionstart="beginComposition" @compositionend="endComposition"
@@ -11,7 +11,7 @@
     </span>
     <div v-if="open" class="city-results">
       <span v-if="status" class="city-status" role="status">{{ status }}</span>
-      <ul v-else :id="listId" role="listbox" aria-label="城市结果">
+      <ul v-else :id="listId" role="listbox" aria-label="目的地结果">
         <li v-for="(option, index) in options" :id="optionId(index)" :key="option.adcode"
           role="option" :aria-selected="index === active"
           @pointerdown="beginOption($event, option)" @pointerup="finishOption($event, option)"
@@ -61,7 +61,7 @@ function search(text: string) {
   options.value = []
   open.value = Boolean(text)
   if (!text) return
-  status.value = '正在查找城市…'
+  status.value = '正在查找目的地…'
   timer = setTimeout(async () => {
     const current = new AbortController()
     pending = current
@@ -69,14 +69,14 @@ function search(text: string) {
       const { data } = await api.get<DestinationCity[]>('/api/map/cities', { params: { q: text }, signal: current.signal })
       if (current.signal.aborted) return
       options.value = Array.isArray(data) ? data : []
-      status.value = options.value.length ? '' : '没找到城市，可试试完整市名'
+      status.value = options.value.length ? '' : '没找到目的地，可试试完整市名或县名'
     } catch {
-      if (!current.signal.aborted) status.value = '暂时无法查询城市，请稍后再试'
+      if (!current.signal.aborted) status.value = '暂时无法查询目的地，请稍后再试'
     }
   }, 300)
 }
 
-// 搜索词只在本组件生效；父表单只持有明确点选的城市对象。
+// 搜索词只在本组件生效；父表单只持有明确点选的区划对象。
 function applyInput(text: string) {
   if (text === draft.value) return
   draft.value = text

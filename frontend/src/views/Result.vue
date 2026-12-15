@@ -26,7 +26,6 @@
             :aria-pressed="activeSection === tab.key" @click="chooseTab(tab.key)">
             <component :is="tab.icon" />
             <span class="book-long">{{ t(tab.label) }}</span><span class="book-short">{{ tab.short }}</span>
-            <small v-if="tab.key === 'budget'">Beta</small>
           </button>
         </nav>
         <div v-if="activeSection === 'overview'" class="ot-over wrap">
@@ -110,21 +109,11 @@
           </div>
         </div>
 
-        <TripPanel v-if="activeSection === 'budget'" kind="budget" title="预算明细">
-          <template v-if="tripPlan.budget">
-            <div class="ot-x-budget-top"><div><span>预计总额</span><strong>{{ yuan(tripPlan.budget.total) }}</strong></div><span>人民币 · 估算</span></div>
-            <div v-if="budgetSections.some(row => row.amount > 0)" class="ot-x-budget-bar" aria-hidden="true"><div v-for="row in budgetSections" :key="row.key" :style="{flexGrow:Math.max(0,row.amount),background:row.color}"></div></div>
-            <div class="ot-x-budget-lines">
-              <div v-for="row in budgetSections" :key="row.key" class="ot-x-budget-line">
-                <button type="button" :aria-expanded="budgetOpen === row.key" @click="budgetOpen=budgetOpen===row.key?'':row.key"><i :style="{background:row.color}"></i><span>{{ row.title }}</span><strong>{{ yuan(row.amount) }}</strong><span class="ot-x-down">{{ budgetOpen===row.key ? '⌃':'⌄' }}</span></button>
-                <ul v-if="budgetOpen===row.key">
-                  <li v-for="item in row.items" :key="item.id"><span>{{ item.dayNumber ? '第 '+item.dayNumber+' 天 · ' : '' }}{{ item.name }}</span><b>{{ yuan(item.amount) }}</b></li>
-                  <li v-if="!row.items.length">暂无逐项费用。</li>
-                </ul>
-              </div>
-            </div>
-          </template>
-          <p v-else class="ot-x-empty-text">这份行程没有预算明细。</p>
+        <TripPanel v-if="activeSection === 'checklist'" kind="checklist" title="出发待办" subtitle="出发前，把要带的逐一确认。">
+          <DepartureChecklist :plan-id="planId" />
+        </TripPanel>
+        <TripPanel v-if="activeSection === 'expenses'" kind="expenses" title="旅行账单" subtitle="随手记下旅途里的实际花费。">
+          <TripExpenses :plan-id="planId" />
         </TripPanel>
 
         <div v-show="activeSection==='map'" class="ot-mapgrid ot-map-workspace" :class="{ 'wide-map': wideMap }">
@@ -251,8 +240,6 @@
           </section>
         </div>
 
-        <TripGraph v-if="activeSection === 'knowledge-graph'" :graph="graphData" :plan="tripPlan" />
-
         <section v-if="activeSection==='weather'" class="ot-weather-board" aria-labelledby="ot-weather-title">
           <header v-if="selectedWeather" class="ot-forecast-mast">
             <div>
@@ -302,7 +289,7 @@
       </template>
       <section v-else class="ot-sheet ot-no-result"><p>正在读取行程，或该记录暂不可用。</p><RouterLink to="/" class="ot-link">返回规划 ›</RouterLink></section>
     </main>
-    <button v-if="tripPlan" type="button" class="ot-tt-launch"
+    <button v-if="tripPlan" type="button" class="ot-tt-launch" :class="{ 'ot-tt-launch--tool': activeSection === 'checklist' || activeSection === 'expenses' }"
       aria-haspopup="dialog" aria-controls="tt-chat" :aria-label="'TT · '+t('result.chat.title')"
       @click="chatPanel?.openChatPanel($event)">
       <svg class="ot-tt-mascot" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -324,7 +311,7 @@
 </template>
 
 <script setup lang="ts">
-import { ReadOutlined, EnvironmentOutlined, CloudOutlined, WalletOutlined, ApartmentOutlined, DownloadOutlined, LeftOutlined, ArrowRightOutlined, DownOutlined } from '@ant-design/icons-vue'
+import { ReadOutlined, EnvironmentOutlined, CloudOutlined, CheckSquareOutlined, WalletOutlined, DownloadOutlined, LeftOutlined, ArrowRightOutlined, DownOutlined } from '@ant-design/icons-vue'
 import { computed, defineAsyncComponent, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -348,7 +335,7 @@ import RouteSketch from '@/components/RouteSketch.vue'
 import { mapPalette } from '@/content/mapPalette'
 import { nearbyMarkers, type NearbyResults } from '@/content/nearbyMarkers'
 import AIChat from '@/components/AIChat.vue'
-import type { MapIssue, RouteLeg, TripPlan, TripPlanResponse, KnowledgeGraphData, Attraction, WeatherInfo, MapPlace } from '@/types'
+import type { MapIssue, RouteLeg, TripPlan, TripPlanResponse, Attraction, WeatherInfo, MapPlace } from '@/types'
 import {
   getRuntimeApiBaseUrl,
   getRuntimeMapJsKey,
@@ -362,7 +349,8 @@ import {
   RUNTIME_SETTINGS_UPDATED_EVENT,
 } from '@/services/api'
 
-const TripGraph = defineAsyncComponent(() => import('@/components/TripGraph.vue'))
+const DepartureChecklist = defineAsyncComponent(() => import('@/components/DepartureChecklist.vue'))
+const TripExpenses = defineAsyncComponent(() => import('@/components/TripExpenses.vue'))
 const route = useRoute()
 const { t, locale: localeTag } = useI18n()
 const tripPlan = ref<TripPlan | null>(null)
@@ -376,8 +364,8 @@ const tabs = [
   {key:'overview', label:'result.side.overview', short:'行程', icon:ReadOutlined},
   {key:'map', label:'result.side.map', short:'地图', icon:EnvironmentOutlined},
   {key:'weather', label:'result.side.weather', short:'天气', icon:CloudOutlined},
-  {key:'budget', label:'result.side.budget', short:'预算', icon:WalletOutlined},
-  {key:'knowledge-graph', label:'result.side.graph', short:'图谱', icon:ApartmentOutlined},
+  {key:'checklist', label:'result.side.checklist', short:'待办', icon:CheckSquareOutlined},
+  {key:'expenses', label:'result.side.expenses', short:'账单', icon:WalletOutlined},
 ]
 const overviewDay = ref<number | null>(null)
 const activeSpotEdit = ref<string | null>(null)
@@ -385,7 +373,6 @@ watch(overviewDay, () => { activeSpotEdit.value = null })
 const dayIndex = ref(0)
 const mapReturn = ref<{ day: number; sourceId: string } | null>(null)
 const activePin = ref<number | null>(null)
-const budgetOpen = ref('')
 const mapIssueText = (issue?: MapIssue | null) => issue ? ({
   missing_key:'缺少高德 Web 服务 Key', key_rejected:'高德 Web 服务鉴权失败', rate_limited:'高德请求过于频繁，暂未定位',
   quota_exhausted:'高德调用额度不足，暂未定位', queue_timeout:'高德搜索排队超时', budget_exhausted:'本次行程的地图调用已达上限',
@@ -400,7 +387,6 @@ const dateShort = (date: string, compact = false) => {
   return month && day ? (compact ? `${+month}月${+day}日` : +month+' 月 '+ +day+' 日') : date
 }
 const weatherSymbol = (s: string) => /雨/.test(s) ? '☂' : /晴/.test(s) ? '☀' : /雪/.test(s) ? '❄' : '☁'
-const yuan = (n: number) => '¥'+Number(n || 0).toLocaleString('zh-CN')
 const bookingReminder = computed(() => {
   for (const [index, day] of (tripPlan.value?.days || []).entries()) {
     const spot = day.attractions.find(x => x.reservation_required)
@@ -704,18 +690,6 @@ const mapProviderType = ref<'google' | 'amap'>('amap')
 let mapInitGeneration = 0
 let renderedMapDay: number | null = null
 
-type BudgetItemType = 'attraction' | 'hotel' | 'meal' | 'transport'
-
-type BudgetDetailItem = {
-  id: string
-  type: BudgetItemType
-  dayIndex: number | null
-  dayNumber: number | null
-  name: string
-  amount: number
-  sourceIndex?: number
-}
-
 const activeWeatherIndex = ref(0)
 
 const weatherList = computed<WeatherInfo[]>(() => tripPlan.value?.weather_info ?? [])
@@ -794,13 +768,11 @@ const formatWeatherTemp = (temperature: number | null | undefined): string => {
 
 async function receiveDayRevision(result: TripPlanResponse) {
   if (!result.data) return
-  await applyTripPlanPayload({plan:result.data,graph:result.graph_data,planId:result.plan_id || planId.value})
+  await applyTripPlanPayload({plan:result.data,planId:result.plan_id || planId.value})
 }
-const graphData = ref<KnowledgeGraphData | null>(null)
 
 const applyTripPlanPayload = async (payload: {
   plan: TripPlan
-  graph?: KnowledgeGraphData | null
   planId?: string
 }) => {
   tripPlan.value = payload.plan
@@ -814,14 +786,6 @@ const applyTripPlanPayload = async (payload: {
 
   sessionStorage.setItem('tripPlan', JSON.stringify(payload.plan))
 
-  if (payload.graph) {
-    graphData.value = payload.graph
-    sessionStorage.setItem('graphData', JSON.stringify(payload.graph))
-  } else {
-    graphData.value = null
-    sessionStorage.removeItem('graphData')
-  }
-
   if (activeSection.value === 'map') await ensureMapReady()
 }
 
@@ -829,7 +793,6 @@ const restoreTripPlanFromResponse = async (response?: TripPlanResponse | null) =
   if (!response?.data) return false
   await applyTripPlanPayload({
     plan: response.data,
-    graph: response.graph_data || null,
     planId: String(response.plan_id || planId.value || ''),
   })
   return true
@@ -982,10 +945,8 @@ onMounted(async () => {
   const canUseCachedData = Boolean(data) && (!planId.value || !cachedPlanId || cachedPlanId === planId.value)
 
   if (data && canUseCachedData) {
-    const gd = sessionStorage.getItem('graphData')
     await applyTripPlanPayload({
       plan: JSON.parse(data),
-      graph: gd ? JSON.parse(gd) : null,
       planId: planId.value || cachedPlanId,
     })
     return
@@ -1026,116 +987,6 @@ onUnmounted(() => {
   }
   destroyCurrentMap()
 
-})
-
-const getMealLabel = (type: string): string => {
-  const labels: Record<string, string> = {
-    breakfast: t('result.meals.breakfast'),
-    lunch: t('result.meals.lunch'),
-    dinner: t('result.meals.dinner'),
-    snack: t('result.meals.snack')
-  }
-  return labels[type] || type
-}
-
-const toBudgetNumber = (value: unknown): number => {
-  const numeric = Number(value)
-  if (!Number.isFinite(numeric) || numeric <= 0) return 0
-  return numeric
-}
-
-const roundBudgetAmount = (value: number): number => {
-  return Math.round((value + Number.EPSILON) * 100) / 100
-}
-
-const budgetItems = computed<BudgetDetailItem[]>(() => {
-  if (!tripPlan.value) return []
-
-  const items: BudgetDetailItem[] = []
-
-  tripPlan.value.days.forEach((day, dayIndex) => {
-    const dayNumber = dayIndex + 1
-
-    day.attractions.forEach((attraction, attractionIndex) => {
-      const amount = roundBudgetAmount(toBudgetNumber(attraction.ticket_price))
-      if (amount <= 0) return
-      items.push({
-        id: `attraction-${dayIndex}-${attractionIndex}`,
-        type: 'attraction',
-        dayIndex,
-        dayNumber,
-        name: attraction.name,
-        amount,
-        sourceIndex: attractionIndex,
-      })
-    })
-
-    if (day.hotel) {
-      const amount = roundBudgetAmount(toBudgetNumber(day.hotel.estimated_cost))
-      if (amount > 0) {
-        items.push({
-          id: `hotel-${dayIndex}`,
-          type: 'hotel',
-          dayIndex,
-          dayNumber,
-          name: day.hotel.name,
-          amount,
-        })
-      }
-    }
-
-    day.meals.forEach((meal, mealIndex) => {
-      const amount = roundBudgetAmount(toBudgetNumber(meal.estimated_cost))
-      if (amount <= 0) return
-      items.push({
-        id: `meal-${dayIndex}-${mealIndex}`,
-        type: 'meal',
-        dayIndex,
-        dayNumber,
-        name: `${getMealLabel(meal.type)} · ${meal.name}`,
-        amount,
-        sourceIndex: mealIndex,
-      })
-    })
-  })
-
-  const transportTotal = roundBudgetAmount(toBudgetNumber(tripPlan.value.budget?.total_transportation))
-  const transportDays = tripPlan.value.days
-    .map((day, dayIndex) => ({ day, dayIndex }))
-    .filter(({ day }) => Boolean(day.transportation && day.transportation.trim()))
-
-  if (transportTotal > 0 && transportDays.length > 0) {
-    const avg = roundBudgetAmount(transportTotal / transportDays.length)
-    let remaining = transportTotal
-
-    transportDays.forEach(({ day, dayIndex }, index) => {
-      const amount = index === transportDays.length - 1 ? remaining : Math.min(avg, remaining)
-      remaining = roundBudgetAmount(remaining - amount)
-      items.push({
-        id: `transport-${dayIndex}`,
-        type: 'transport',
-        dayIndex,
-        dayNumber: day.day_index + 1,
-        name: day.transportation,
-        amount: roundBudgetAmount(amount),
-      })
-    })
-  }
-
-  return items
-})
-
-const budgetSections = computed(() => {
-  const b=tripPlan.value?.budget
-  if (!b) return []
-  const lines = [
-    {key:'hotel',title:'住宿',amount:b.total_hotels,color:'#2867bc'},
-    {key:'meal',title:'餐饮',amount:b.total_meals,color:'#80a6e7'},
-    {key:'attraction',title:'门票',amount:b.total_attractions,color:'#ed897a'},
-    {key:'transport',title:'市内交通',amount:b.total_transportation,color:'#84bca9'}
-  ].map(line=>({...line,items:budgetItems.value.filter(item=>item.type===line.key)}))
-  if (b.total_inter_city_transport) lines.push({key:'intercity',title:'城际交通',amount:b.total_inter_city_transport,color:'#b690d2',items:[]})
-  return lines
 })
 
 // 将小红书图片直链包装为后端代理地址，规避图片 CDN 的 Referer 防盗链（issue #28）

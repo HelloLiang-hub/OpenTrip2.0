@@ -16,6 +16,7 @@ from ..club.planning_meter import agent_event
 from ..config import get_settings
 from ..models.schemas import Attraction, Budget, DayAnchor, DayPlan, DiningStop, Location, TripPlan
 from ..services.agent_budget import RunBudget, budget
+from ..services.departure_checklist import normalize_departure_suggestions
 from ..services.amap_service import route_for
 from ..services.qweather import preferred_weather
 from ..services.attraction_research import search_tavily_guides
@@ -235,11 +236,15 @@ SPOT_GUIDE_STYLE = """每个景点的 description 必须兼有景点介绍和实
 不要把示例细节套到别处。资料不足时，可给保守逛法，但不虚构内部点位、顺序、开放时间、入口、票价或历史。"""
 # 天气参与安排，但不能越过用户的硬约束，也不能代替核验。
 WEATHER_PLANNING = """只用同城市、同日期的预报调整景点：有明确雨雪或较高降水概率时，优先安排已知的室内活动（如博物馆、展馆），缩短露天步行；保留用户指定景点和预约，有必要就提供可选的室内替代。不要把日预报写成精确降雨时段，不猜场馆开放情况；超过三天的预报只当趋势，未覆盖的日期不作天气判断。"""
-DRAFT_FORMAT = """JSON 对象先输出 days，再输出 overall_suggestions、budget。days 长度严格等于总天数。
+DRAFT_FORMAT = """JSON 对象先输出 days，再输出 overall_suggestions。days 长度严格等于总天数。
 每一天包含 date（YYYY-MM-DD）、description、attractions、meals。景点字段：name、address、start_time（HH:mm）、visit_duration（分钟）、
 description、category、ticket_price（数字；无法确认则省略）、reservation_required、reservation_tips。
 meals 字段 type（breakfast/lunch/dinner）、name、description、estimated_cost（预估数字），无核验不填门店地址。
 跨城当天 transfer_info 只写大致方式，不编列车班次。没有证据就不编造点位和精确交通时间。""" + "\n" + SPOT_GUIDE_STYLE + "\n" + WEATHER_PLANNING
+
+DEPARTURE_FORMAT = """完成 days 后同时输出 departure_suggestions：数组，列 4–8 个针对本次目的地、交通、活动、已知天气的必带物品或出发资料。
+每项只有 title（不超 34 字）、detail（可选，说明适用场景）、group（essentials 随身物品，documents 证件票据，on_the_road 出行准备）。
+不要重复通用证件和充电设备，不猜天气、预约成功或购票状态；清单项目不包含预算或消费记录。"""
 
 
 class State(TypedDict, total=False):
@@ -541,7 +546,7 @@ class PlannerRun:
         captured={}
         result=None
         try:
-            result=await self.ask(DRAFT_FORMAT+"\n"+json.dumps(brief,ensure_ascii=False),req,"draft",2,draft_context=captured)
+            result=await self.ask(DRAFT_FORMAT+"\n"+DEPARTURE_FORMAT+"\n"+json.dumps(brief,ensure_ascii=False),req,"draft",2,draft_context=captured)
             output,raw=validated_draft(result,req.travel_days)
         except DraftOutputError as exc:
             agent_event("draft","draft_format",exc.category)
@@ -583,7 +588,8 @@ class PlannerRun:
         for d in days:
             confirmed_weather.extend(w.model_copy(update={"city":d.city}) for w in ctx["weather"].get(d.map_city,[]) if w.date==d.date)
         plan=TripPlan(city=req.cities[0].city,cities=[c.city for c in req.cities],start_date=req.start_date,end_date=req.end_date,
-                      days=days,weather_info=confirmed_weather,overall_suggestions=clean(output.get("overall_suggestions"))[:1300])
+                      days=days,weather_info=confirmed_weather,overall_suggestions=clean(output.get("overall_suggestions"))[:1300],
+                      departure_suggestions=normalize_departure_suggestions(output.get("departure_suggestions")))
         replace_budget(plan)
         return {"plan":plan}
 

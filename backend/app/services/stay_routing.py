@@ -45,6 +45,13 @@ def same_city(city: str, result: str) -> bool:
     return bool(result and key_text(city) == key_text(result))
 
 
+def hotel_poi_in_destination(city: str, row: dict, city_adcode=None) -> bool:
+    """新行程按选中的区划码收酒店；旧行程无区划码时沿用城市名。"""
+    if city_adcode:
+        return matches_adcode(city_adcode, row.get("adcode"))
+    return same_city(city, clean(row.get("cityname")) or clean(row.get("pname")))
+
+
 def poi_name_key(city: str, value: str) -> str:
     name = re.sub(r"[（(]本馆[）)]$", "", clean(value))
     key = key_text(name)
@@ -571,6 +578,7 @@ async def recommend_for_group(client, days, preference, transportation, add_rout
     from statistics import median
 
     city = days[0].map_city or days[0].city
+    city_adcode = days[0].city_adcode
     best_days = []
     cloud = []
     for day in days:
@@ -592,7 +600,7 @@ async def recommend_for_group(client, days, preference, transportation, add_rout
     async def collect(point=None):
         nonlocal queries
         queries += 1
-        params = dict(types=HOTEL_TYPES, city=city, offset=15, page=1, extensions="all")
+        params = dict(types=HOTEL_TYPES, city=city_adcode or city, offset=15, page=1, extensions="all")
         if point:
             params.update(location=f"{point.longitude:.6f},{point.latitude:.6f}", radius=3500, sortrule="distance")
         else:
@@ -602,7 +610,7 @@ async def recommend_for_group(client, days, preference, transportation, add_rout
             if not isinstance(poi, dict):
                 continue
             pid, name, loc = clean(poi.get("id")), clean(poi.get("name")), position(poi.get("location"))
-            if not pid or not name or not loc or not same_city(city, clean(poi.get("cityname")) or clean(poi.get("pname"))):
+            if not pid or not name or not loc or not hotel_poi_in_destination(city, poi, city_adcode):
                 continue
             found.setdefault(pid, Hotel(name=name, poi_id=pid, address=clean(poi.get("address")),
                                         location=loc, type=clean(poi.get("type")), avg_spend_cny=poi_average_spend(poi), rating=poi_hotel_rating(poi),
@@ -881,18 +889,22 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
     if hotel_groups:
         # Run each city's bounded POI search after attraction verification; the same
         # route cache below is shared between finalist scoring and the saved itinerary.
-        # 同一次规划为美团留一个总时限，失败后仍正常用高德生成路线。
-        deadline=monotonic()+60
+        # 跨城共用美团限速，但给第二城等候时间；保留高德兜底及最终路线的时间。
+        queue_by_city=len(hotel_groups)>1
+        deadline=monotonic()+min(110,60+30*(len(hotel_groups)-1))
         for indexes, preference in hotel_groups:
             group=[days[i] for i in indexes]
             chosen=False
-            if use_meituan and deadline-monotonic()>=5:
+            remaining=deadline-monotonic()
+            if use_meituan and remaining>=5:
                 from .meituan_hotel import HotelReferenceError, apply_planning_hotels
                 started=monotonic()
                 outcome="fallback_no_match"
                 try:
-                    chosen=await asyncio.wait_for(apply_planning_hotels(group,preference),
-                                                  timeout=max(1,deadline-monotonic()))
+                    chosen=await asyncio.wait_for(
+                        apply_planning_hotels(group,preference,wait_for_slot=queue_by_city),
+                        timeout=min(55,remaining) if queue_by_city else remaining,
+                    )
                     if chosen:
                         outcome="selected"
                 except TimeoutError:

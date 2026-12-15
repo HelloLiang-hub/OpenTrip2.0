@@ -16,13 +16,15 @@ import httpx
 from ..models.schemas import Hotel, Location
 from ..club import planning_meter
 from .amap_service import route_for
-from .stay_routing import amap, clean, key_text, km, mode_for, position, same_city
+from .stay_routing import amap, clean, hotel_poi_in_destination, key_text, km, mode_for, position
 
 CLI = Path("/opt/opentrip-meituan/node_modules/@meituan-travel/travel-cli/mttravel-bundle.cjs")
 TOKEN = Path("/run/opentrip-meituan-token.json")
 LOCK = asyncio.Lock()
 CACHE = OrderedDict()
 ATTEMPTS = deque()
+HOTEL_QUERY_INTERVAL = 30
+HOTEL_DAILY_LIMIT = 20
 CARD = re.compile(r"^\s*(?:[-*]\s*)?\[\*\*(?P<name>(?:\\.|[^\]\\])+)\*\*\]\((?P<url>[^()\s]+)\)\s+(?P<tail>[^\n]+)$")
 ADDRESS = re.compile(r"^\s*(?:[-*]\s*)?(?:\*\*)?(?:街道门牌地址|完整街道地址|完整地址|酒店地址|详细地址|地址)(?:\*\*)?\s*[：:]\s*(?:\*\*)?([^\n]+?)\s*$")
 GRADES = re.compile(r"美团(高档型|豪华型|高端型|舒适型|经济型|民宿|客栈)")
@@ -207,10 +209,11 @@ async def metered_hotel_cards(city,query,args,day):
 
 async def locate_candidate(client,card,day,city):
     """按美团酒店全名搜索一次，取同城首条可用于路线的高德结果。"""
-    data=await amap(client,"/v3/place/text",keywords=card["name"],city=city,citylimit="true",
+    city_adcode = getattr(day, "city_adcode", None)
+    data=await amap(client,"/v3/place/text",keywords=card["name"],city=city_adcode or city,citylimit="true",
                     offset=8,page=1,extensions="all")
     for row in data.get("pois") or []:
-        if not isinstance(row,dict) or not same_city(city,clean(row.get("cityname")) or clean(row.get("pname"))):
+        if not isinstance(row,dict) or not hotel_poi_in_destination(city,row,city_adcode):
             continue
         ident,loc=clean(row.get("id")),position(row.get("location"))
         map_name,address=clean(row.get("name")),clean(row.get("address"))
@@ -237,13 +240,13 @@ async def locate_candidate(client,card,day,city):
     return {**base,"minutes":(mins+59)//60}
 
 
-async def hotel_reference(days, index, preference):
+async def hotel_reference(days, index, preference, *, wait_for_slot=False):
     """按需返回参考卡片；限流、缓存，不修改酒店选择和路线。"""
     day=days[index]
     city=phrase(day.map_city or day.city,40)
     if not city:
         raise HotelReferenceError("行程没有可查的城市。")
-    group=lambda d:(d.city,d.map_city)
+    group=lambda d:(d.city,d.map_city,d.city_adcode)
     left=right=index
     while left>0 and group(days[left-1])==group(day): left-=1
     while right+1<len(days) and group(days[right+1])==group(day): right+=1
@@ -257,21 +260,33 @@ async def hotel_reference(days, index, preference):
     args=json.dumps({"city":city,"area":area,"check_in":start.isoformat(),"check_out":end.isoformat(),
                      "tier":pref},ensure_ascii=False)
     day_number=day.day_index+1
-    key=(query,center.longitude,center.latitude,day.transportation,day.prefer_less_walking,
+    key=(query,day.city_adcode,center.longitude,center.latitude,day.transportation,day.prefer_less_walking,
          tuple((a.poi_id,a.location.longitude,a.location.latitude) for a in day.attractions if a.location_verified))
     if (entry:=CACHE.get(key)) and monotonic()-entry[0]<600:
         planning_meter.agent_event("cache","hotel_search","hit",day=day_number,tool_args=args)
         return {**entry[1],"cached":True}
-    if LOCK.locked():
+    if LOCK.locked() and not wait_for_slot:
         planning_meter.agent_event("limit","hotel_search","budget",day=day_number,tool_args=args)
         raise HotelReferenceError("正在查询另一份住宿，请稍后再试。")
+    queued_at=monotonic()
     async with LOCK:
         now=monotonic()
+        if (entry:=CACHE.get(key)) and now-entry[0]<600:
+            planning_meter.agent_event("cache","hotel_search","hit",day=day_number,tool_args=args)
+            return {**entry[1],"cached":True}
         while ATTEMPTS and now-ATTEMPTS[0]>=86400:
             ATTEMPTS.popleft()
-        if len(ATTEMPTS)>=20 or (ATTEMPTS and now-ATTEMPTS[-1]<30):
+        cooldown=max(0,HOTEL_QUERY_INTERVAL-(now-ATTEMPTS[-1])) if ATTEMPTS else 0
+        if len(ATTEMPTS)>=HOTEL_DAILY_LIMIT or (cooldown and not wait_for_slot):
             planning_meter.agent_event("limit","hotel_search","budget",day=day_number,tool_args=args)
             raise HotelReferenceError("住宿参考查询较频繁，请稍后再试。")
+        # 按全局冷却排队，等待不算一次真实查询，也不绕过全天上限。
+        if cooldown:
+            await asyncio.sleep(cooldown)
+        now=monotonic()
+        if wait_for_slot and now-queued_at>=0.01:
+            planning_meter.agent_event("limit","hotel_search","queued",day=day_number,
+                                       elapsed_ms=round((now-queued_at)*1000),tool_args=args)
         ATTEMPTS.append(now)
         cards=await metered_hotel_cards(city,query,args,day_number)
         cards.sort(key=lambda r:not preference_match(pref,r["tier"]))
@@ -298,7 +313,7 @@ async def hotel_reference(days, index, preference):
         return reply
 
 
-async def apply_planning_hotels(days, preference):
+async def apply_planning_hotels(days, preference, *, wait_for_slot=False):
     """用已核对的美团候选设置酒店；第一名作默认，其余保留为备选。"""
     if not days or any(d.hotel and d.hotel.source in {"booked","manual"} for d in days):
         return False
@@ -307,7 +322,7 @@ async def apply_planning_hotels(days, preference):
         valid=sum(a.location_verified is True and not a.dining for a in day.attractions)
         return (valid>0,not day.is_transfer_day and not day.start_anchor,valid)
     index=max(range(len(days)),key=lambda i:score(days[i]))
-    report=await hotel_reference(days,index,preference)
+    report=await hotel_reference(days,index,preference,wait_for_slot=wait_for_slot)
     hotels=[]
     for row in report["items"]:
         # 推荐卡片仍归属美团原门店，价格评分不能贴到高德返回的别名或其他地点。

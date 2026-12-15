@@ -70,6 +70,8 @@ class Model:
             data={"attractions":[spot("必去礼堂","09:00"),spot("艺术馆","10:00"),spot("海岸","11:00")]}
         else:
             data={"days":[{"description":"海滨一日","attractions":[spot("必去礼堂","09:00"),spot("海岸","10:00"),spot("艺术馆","11:00")]}],"overall_suggestions":"测试"}
+        if "days" in data:
+            data["departure_suggestions"]=[{"title":"防滑步行鞋","detail":"海岸有礁石","group":"on_the_road"}]
         return {"role":"assistant","content":json.dumps(data,ensure_ascii=False)}
 
 @pytest.fixture
@@ -101,6 +103,7 @@ def test_real_graph_self_repairs_and_preserves_fixed_data(faked):
     assert all(not p.schedule_conflict for p in day.route_legs)
     assert plan.agent_changes and faked.tool_results[0]["duration_s"]==540
     assert faked.invocations==3
+    assert [(x.title,x.group) for x in plan.departure_suggestions]==[("防滑步行鞋","on_the_road")]
 
 def test_http_submit_preview_atomic_reject_stale_and_undo(faked,monkeypatch,tmp_path):
     monkeypatch.setattr(trip,"_tasks",{})

@@ -29,7 +29,7 @@ def _name(value):
 
 
 def matches_adcode(selected, candidate):
-    """直辖市和地级市允许下辖区，县级市只接受该县级区划。"""
+    """直辖市和地级市允许下辖区，县和县级市只接受选中的县级区划。"""
     city, poi = _code(selected), _code(candidate)
     if not city or not poi:
         return False
@@ -41,7 +41,7 @@ def matches_adcode(selected, candidate):
 
 
 def parent_search_code(selected):
-    """县级市若需要放宽检索，可查所属地级市，但验收仍用县级编号。"""
+    """县或县级市若需要放宽检索，可查所属地级市，但验收仍用县级编号。"""
     code = _code(selected)
     if not code or code.endswith("00") or code[2:4] == "90":
         return None
@@ -49,7 +49,7 @@ def parent_search_code(selected):
 
 
 def city_results(rows, provinces=None, upper=None):
-    """只保留可选城市：直辖市、地级市、县级市，不返回省、区或景点。"""
+    """保留市、县和自治县作为目的地；不返回普通省、市辖区或景点。"""
     provinces = provinces or {}
     result = {}
     def walk(rows, province="", parent=""):
@@ -62,11 +62,13 @@ def city_results(rows, provinces=None, upper=None):
                 area = current_province or provinces.get(code[:2], "")
                 if level == "province" and code[:2] in _METROS and code.endswith("0000"):
                     result[code] = Destination(name, code, name)
-                elif level in {"city", "district"} and name.endswith("市"):
-                    # 直辖市子节点不是另一座城市；其市辖区不作为目的地。
-                    if code[:2] not in _METROS:
-                        upper_city = (parent or (upper or {}).get(code[:4] + "00", "")) if not code.endswith("00") else ""
-                        result[code] = Destination(name, code, area, upper_city)
+                elif (level in {"city", "district"} and name.endswith("市") and code[:2] not in _METROS
+                      or level == "district" and not code.endswith("00") and name.endswith("县")):
+                    # 县、自治县沿用县级区划码，不把直辖市的市辖区放进来。
+                    upper_city = (parent or (upper or {}).get(code[:4] + "00", "")) if not code.endswith("00") else ""
+                    if upper_city == area:
+                        upper_city = ""
+                    result[code] = Destination(name, code, area, upper_city)
             walk(row.get("districts"), current_province, name if level == "city" else parent)
     walk(rows)
     return list(result.values())
@@ -120,30 +122,43 @@ async def _directory(client):
 
 
 def _short_name(name):
-    return _name(name).removesuffix("市")
+    return _name(name).removesuffix("市").removesuffix("县")
 
 
 async def search_cities(client, query):
-    """先在目录中检索；必要时再查县级市，省份仅展开其候选城市。"""
+    """优先复用官方目录，需查县时补查区划，不放行省或普通市辖区。"""
     listed, provinces, upper = await _directory(client)
-    q = query.strip().removesuffix("省").removesuffix("市")
-    exact = [city for city in listed if _short_name(city.name) == q]
+    term = query.strip()
+    if not term:
+        return []
+    # 有行政后缀按原样搜，避免同名市与县相互替换。
+    q = term.removesuffix("省")
+    cached = [entry[1] for entry in _resolved.values() if entry[0] > monotonic()]
+    available = list({city.adcode: city for city in [*listed, *cached]}.values())
+    exact = [city for city in available if city.name == term or
+             (not term.endswith(("市", "县", "区", "省")) and _short_name(city.name) == term)]
     if exact:
         return exact[:12]
     province = [city for city in listed if city.province.removesuffix("省") == q]
     if province:
         return province[:24]
-    found = [city for city in listed if q and q in city.name]
+    found = [city for city in available if q in city.name]
     if found:
         return found[:12]
-    rows = await _district(client, query, 1)
-    choices = [city for city in city_results(rows, provinces, upper) if q and q in city.name]
-    for city in choices:
-        if len(_resolved) >= 600 and city.adcode not in _resolved:
-            _resolved.pop(next(iter(_resolved)))
-        _resolved[city.adcode] = (monotonic() + TTL, city)
-    return choices[:12]
-
+    candidates = [term]
+    if len(term) >= 2 and not term.endswith(("市", "县", "区", "省", "州", "盟", "旗")):
+        # 高德有时要求县名带后缀；裸词查不到时只补查一次。
+        candidates.append(term + "县")
+    for keyword in candidates:
+        rows = await _district(client, keyword, 1)
+        choices = [city for city in city_results(rows, provinces, upper) if q in city.name]
+        if choices:
+            for city in choices:
+                if len(_resolved) >= 600 and city.adcode not in _resolved:
+                    _resolved.pop(next(iter(_resolved)))
+                _resolved[city.adcode] = (monotonic() + TTL, city)
+            return choices[:12]
+    return []
 
 async def validate_city(client, selected, name):
     """按官方区划码校验提交值，防止伪造城市名称或提交整个省份。"""
@@ -159,4 +174,5 @@ async def validate_city(client, selected, name):
         else:
             rows = await _district(client, code, 0)
             city = next((x for x in city_results(rows, provinces, upper) if x.adcode == code), None)
-    return city if city and _short_name(city.name) == _short_name(name) else None
+    submitted = _name(name)
+    return city if city and submitted in {city.name, _short_name(city.name)} else None

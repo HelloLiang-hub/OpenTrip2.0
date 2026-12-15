@@ -159,6 +159,8 @@
     "exportImage": "导出攻略",
     "exportPdf": "导出为 PDF",
     "side": {
+      "checklist": "出发待办",
+      "expenses": "旅行账单",
       "overview": "行程概览",
       "budget": "预算明细",
       "map": "景点地图",

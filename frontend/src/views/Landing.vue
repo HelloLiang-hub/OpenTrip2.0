@@ -311,7 +311,6 @@ onMounted(async () => {
     if (result.success && result.data) {
       sessionStorage.removeItem(ACTIVE_TASK)
       sessionStorage.setItem('tripPlan',JSON.stringify(result.data))
-      if (result.graph_data) sessionStorage.setItem('graphData',JSON.stringify(result.graph_data))
       sessionStorage.setItem('planId',existing)
       await router.replace({path:'/result',query:{plan_id:existing}})
     }
@@ -342,7 +341,7 @@ const handleSubmit = async () => {
   const validCities = formData.cities
   const missing = validCities.find(cs => !cs.destination)
   if (missing) {
-    message.error('请从下拉列表选择每一站的城市。')
+    message.error('请从下拉列表选择每一站的城市或县。')
     document.getElementById('city-' + missing.key)?.focus()
     return
   }
@@ -410,7 +409,6 @@ const handleSubmit = async () => {
       loadingStage.value = 'completed'
       const planId = response.plan_id || planCode.value
       sessionStorage.setItem('tripPlan', JSON.stringify(response.data))
-      if (response.graph_data) sessionStorage.setItem('graphData', JSON.stringify(response.graph_data))
       if (planId) sessionStorage.setItem('planId', planId)
       message.success(t('home.messages.generateSuccess'))
       setTimeout(() => {

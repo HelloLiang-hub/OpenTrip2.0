@@ -147,3 +147,47 @@ async def test_county_fallback_cannot_take_a_different_county(monkeypatch):
     ]})
     monkeypatch.setattr(routing, "amap", search)
     assert await routing.verified_poi(None,"大理市","喜洲古镇",city_adcode="532901") == (None,"not_found")
+
+
+@async_test
+async def test_county_search_retries_canonical_suffix_and_validates_code(monkeypatch):
+    root = option("中国","100000","country",[
+        option("浙江省","330000","province",[option("湖州市","330500","city")]),
+        option("重庆市","500000","province",[
+            option("丰都县","500230","district"), option("渝中区","500103","district")]),
+    ])
+    anji=option("安吉县","330523","district")
+    district=AsyncMock(side_effect=[[root],[],[anji],[]])
+    monkeypatch.setattr(cities,"_district",district)
+    chosen,=await cities.search_cities(None,"安吉")
+    assert (chosen.name,chosen.adcode,chosen.province,chosen.parent)==("安吉县","330523","浙江省","湖州市")
+    assert [call.args[1] for call in district.await_args_list]==["中国","安吉","安吉县"]
+    assert await cities.search_cities(None,"安吉县")==[chosen]
+    assert await cities.validate_city(None,"330523","安吉县")==chosen
+    assert await cities.validate_city(None,"330523","湖州市") is None
+    assert (await cities.search_cities(None,"丰都县"))[0].adcode=="500230"
+    assert await cities.search_cities(None,"渝中区")==[]
+
+
+@async_test
+async def test_county_city_collision_does_not_accept_wrong_explicit_suffix(monkeypatch):
+    root = option("中国","100000","country",[
+        option("浙江省","330000","province",[option("同名市","330500","city")]),
+    ])
+    county=option("同名县","330523","district")
+    district=AsyncMock(side_effect=[[root],[county]])
+    monkeypatch.setattr(cities,"_district",district)
+    choice,=await cities.search_cities(None,"同名县")
+    assert choice.adcode=="330523"
+    assert await cities.validate_city(None,"330523","同名市") is None
+
+
+@async_test
+async def test_anji_poi_expansion_cannot_take_other_huzhou_county(monkeypatch):
+    good={"name":"云上草原","adcode":"330523","cityname":"湖州市","location":"119.65,30.5"}
+    wrong={"name":"云上草原","adcode":"330522","cityname":"湖州市","location":"119.95,31.0"}
+    search=AsyncMock(side_effect=[{"pois":[]},{"pois":[wrong,good]}])
+    monkeypatch.setattr(routing,"amap",search)
+    match,issue=await routing.verified_poi(None,"安吉县","云上草原",city_adcode="330523")
+    assert issue is None and match[1]==good
+    assert [c.kwargs["city"] for c in search.await_args_list]==["330523","330500"]
