@@ -106,3 +106,44 @@ async def test_provider_retry_vs_daily_limit(monkeypatch, code, expected, attemp
     issues = []
     assert await routing._request_amap(SimpleNamespace(get=send), "/v3/place/text", issues=issues, keywords="西湖") == {}
     assert issues == [expected] and send.await_count == attempts
+
+
+@async_test
+async def test_sanya_uses_first_locatable_city_result_for_unmatched_attraction(monkeypatch):
+    rows = [
+        {"name":"外市同名商场","adcode":"460108","location":"110.3,20"},
+        {"name":"缺坐标的同城记录","adcode":"460202","location":[]},
+        {"name":"中免集团·三亚国际免税城","address":"海棠北路118号","adcode":"460202","location":"109.75,18.36"},
+        {"name":"三亚国际免税城二期","adcode":"460202","location":"109.751,18.361"},
+    ]
+    search=AsyncMock(return_value={"pois":rows})
+    monkeypatch.setattr(routing, "amap", search)
+    match, issue = await routing.verified_poi(
+        None,"三亚市","海棠湾国际免税城","三亚市海棠湾（具体地址待确认）",city_adcode="460200",
+    )
+    assert issue is None and match[1] == rows[2] and match[2] == "provider_first"
+    assert search.await_count == 1
+    # 严格查询不使用景点兜底。
+    assert await routing.verified_poi(
+        None,"三亚市","海棠湾国际免税城",city_adcode="460200",allow_default=False,
+    ) == (None,"not_found")
+
+
+@async_test
+async def test_county_still_prefers_verified_name_after_widening(monkeypatch):
+    local = {"name":"无关候选","adcode":"532901","location":"100.1,25.7"}
+    selected = {"name":"喜洲古镇","adcode":"532901","location":"100.15,25.85"}
+    search=AsyncMock(side_effect=[{"pois":[local]},{"pois":[selected]}])
+    monkeypatch.setattr(routing, "amap", search)
+    match, issue = await routing.verified_poi(None,"大理市","喜洲古镇",city_adcode="532901")
+    assert issue is None and match[1] == selected and match[2] == "exact"
+
+
+@async_test
+async def test_county_fallback_cannot_take_a_different_county(monkeypatch):
+    search=AsyncMock(return_value={"pois":[
+        {"name":"其他县的候选","adcode":"532922","location":"100.2,25.5"},
+        {"name":"区划不明的候选","location":"100.15,25.85"},
+    ]})
+    monkeypatch.setattr(routing, "amap", search)
+    assert await routing.verified_poi(None,"大理市","喜洲古镇",city_adcode="532901") == (None,"not_found")

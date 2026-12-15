@@ -227,7 +227,7 @@
                         :nearby-selection="selectedNearbyId" @nearby-results="setNearbyResults" @focus-nearby="focusNearby"
                         :busy="mapRechecking "
                         :can-replace="stop.attractionIndex != null && !!planId"
-                        @replace="stop.attractionIndex != null && recheckMap(stop.attractionIndex, $event.id)" />
+                        :save-replacement="place => saveMapReplacement(stop.attractionIndex, place.id)" />
                     </div>
                   </li>
                 </ol>
@@ -900,8 +900,8 @@ const refreshMap = async () => {
   }
 }
 
-const recheckMap = async (stopIndex?: number, poiId?: string) => {
-  if (!planId.value || !activeDay.value || mapRechecking.value) return
+const recheckMap = async (stopIndex?: number, poiId?: string): Promise<boolean> => {
+  if (!planId.value || !activeDay.value || mapRechecking.value) return false
   const selected = dayIndex.value
   const currentPlan = planId.value
   const source = activeDay.value
@@ -913,10 +913,10 @@ const recheckMap = async (stopIndex?: number, poiId?: string) => {
   try {
     const updated = await recheckSavedDayMap(currentPlan, selected, stopIndex, poiId, stop ? {name: stop.name, address: stop.address} : undefined)
     const current = tripPlan.value?.days[selected]
-    if (!current || planId.value !== currentPlan) return
+    if (!current || planId.value !== currentPlan) return false
     if (fingerprint(current) !== fingerprint(updated)) {
       mapFeedback.value = '你在本窗口编辑过站点。请从历史行程打开保存的原版，查看重新核验结果。'
-      return
+      return false
     }
     for (const [i, remote] of updated.attractions.entries()) {
       const spot = current.attractions[i]
@@ -945,12 +945,18 @@ const recheckMap = async (stopIndex?: number, poiId?: string) => {
         : '没有匹配到可靠的景点坐标。请检查高德 Web 服务 Key 和景点名称，稍后重试。'
       if (activeSection.value === 'map') await refreshMap()
     }
+    return true
   } catch (error) {
     mapFeedback.value = error instanceof Error ? error.message : '暂时无法核验路线。'
+    return false
   } finally {
     mapRechecking.value = false
   }
 }
+
+// 没有对应行程景点时，不能从地点候选写入路书。
+const saveMapReplacement = async (index: number | undefined, poiId: string) =>
+  index != null && await recheckMap(index, poiId)
 
 const handleRuntimeSettingsUpdated = () => {
   destroyCurrentMap()
