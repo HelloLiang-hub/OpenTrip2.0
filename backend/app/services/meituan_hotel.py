@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 from collections import OrderedDict, deque
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 from statistics import median
@@ -24,6 +25,8 @@ LOCK = asyncio.Lock()
 CACHE = OrderedDict()
 ATTEMPTS = deque()
 HOTEL_QUERY_INTERVAL = 30
+HOTEL_PLAN_WAIT_SECONDS = 15
+_WAITING = set()
 HOTEL_DAILY_LIMIT = 20
 CARD = re.compile(r"^\s*(?:[-*]\s*)?\[\*\*(?P<name>(?:\\.|[^\]\\])+)\*\*\]\((?P<url>[^()\s]+)\)\s+(?P<tail>[^\n]+)$")
 ADDRESS = re.compile(r"^\s*(?:[-*]\s*)?(?:\*\*)?(?:街道门牌地址|完整街道地址|完整地址|酒店地址|详细地址|地址)(?:\*\*)?\s*[：:]\s*(?:\*\*)?([^\n]+?)\s*$")
@@ -240,7 +243,17 @@ async def locate_candidate(client,card,day,city):
     return {**base,"minutes":(mins+59)//60}
 
 
-async def hotel_reference(days, index, preference, *, wait_for_slot=False):
+@dataclass
+class HotelWaitBudget:
+    """同一份行程累计等待限额，不扣除实际查询和核验时间。"""
+    remaining: float = HOTEL_PLAN_WAIT_SECONDS
+
+
+def hotel_cooldown(now):
+    return max(0.0, HOTEL_QUERY_INTERVAL-(now-ATTEMPTS[-1])) if ATTEMPTS else 0.0
+
+
+async def hotel_reference(days, index, preference, *, wait_for_slot=False, wait_budget=None):
     """按需返回参考卡片；限流、缓存，不修改酒店选择和路线。"""
     day=days[index]
     city=phrase(day.map_city or day.city,40)
@@ -265,29 +278,63 @@ async def hotel_reference(days, index, preference, *, wait_for_slot=False):
     if (entry:=CACHE.get(key)) and monotonic()-entry[0]<600:
         planning_meter.agent_event("cache","hotel_search","hit",day=day_number,tool_args=args)
         return {**entry[1],"cached":True}
-    if LOCK.locked() and not wait_for_slot:
+    wait_for_slot = wait_for_slot or wait_budget is not None
+    if (LOCK.locked() or _WAITING) and not wait_for_slot:
         planning_meter.agent_event("limit","hotel_search","budget",day=day_number,tool_args=args)
         raise HotelReferenceError("正在查询另一份住宿，请稍后再试。")
     queued_at=monotonic()
-    async with LOCK:
+    budget_at_entry=wait_budget.remaining if wait_budget is not None else None
+    deadline=queued_at+budget_at_entry if budget_at_entry is not None else None
+    # 前面每个候选请求都可能消耗一个完整的 30 秒时隙。
+    if deadline is not None and hotel_cooldown(queued_at)+len(_WAITING)*HOTEL_QUERY_INTERVAL>budget_at_entry:
+        planning_meter.agent_event("limit","hotel_search","queue_skipped",day=day_number,tool_args=args)
+        raise HotelReferenceError("排队预计超过等待上限。","queue_timeout")
+    ticket=object()
+    if wait_for_slot:
+        _WAITING.add(ticket)
+    acquired=False
+    wait_accounted=False
+
+    def account_wait():
+        nonlocal wait_accounted
+        if not wait_accounted and wait_budget is not None:
+            wait_budget.remaining=max(0.0,budget_at_entry-(monotonic()-queued_at))
+        wait_accounted=True
+
+    try:
+        if deadline is not None:
+            if budget_at_entry<=0 and LOCK.locked():
+                raise TimeoutError
+            async with asyncio.timeout(budget_at_entry):
+                await LOCK.acquire()
+        else:
+            await LOCK.acquire()
+        acquired=True
         now=monotonic()
         if (entry:=CACHE.get(key)) and now-entry[0]<600:
             planning_meter.agent_event("cache","hotel_search","hit",day=day_number,tool_args=args)
             return {**entry[1],"cached":True}
         while ATTEMPTS and now-ATTEMPTS[0]>=86400:
             ATTEMPTS.popleft()
-        cooldown=max(0,HOTEL_QUERY_INTERVAL-(now-ATTEMPTS[-1])) if ATTEMPTS else 0
+        cooldown=hotel_cooldown(now)
         if len(ATTEMPTS)>=HOTEL_DAILY_LIMIT or (cooldown and not wait_for_slot):
             planning_meter.agent_event("limit","hotel_search","budget",day=day_number,tool_args=args)
             raise HotelReferenceError("住宿参考查询较频繁，请稍后再试。")
-        # 按全局冷却排队，等待不算一次真实查询，也不绕过全天上限。
         if cooldown:
-            await asyncio.sleep(cooldown)
+            if deadline is not None and now+cooldown>deadline:
+                raise TimeoutError
+            if deadline is None:
+                await asyncio.sleep(cooldown)
+            else:
+                async with asyncio.timeout(max(0.0,deadline-now)):
+                    await asyncio.sleep(cooldown)
         now=monotonic()
         if wait_for_slot and now-queued_at>=0.01:
             planning_meter.agent_event("limit","hotel_search","queued",day=day_number,
                                        elapsed_ms=round((now-queued_at)*1000),tool_args=args)
+        account_wait()
         ATTEMPTS.append(now)
+        _WAITING.discard(ticket)
         cards=await metered_hotel_cards(city,query,args,day_number)
         cards.sort(key=lambda r:not preference_match(pref,r["tier"]))
         async def assess(client,card):
@@ -311,9 +358,20 @@ async def hotel_reference(days, index, preference, *, wait_for_slot=False):
         while len(CACHE)>32:
             CACHE.popitem(last=False)
         return reply
+    except TimeoutError as exc:
+        if wait_accounted:
+            raise
+        planning_meter.agent_event("limit","hotel_search","queue_timeout",day=day_number,
+                                   elapsed_ms=round((monotonic()-queued_at)*1000),tool_args=args)
+        raise HotelReferenceError("美团住宿排队超时。","queue_timeout") from exc
+    finally:
+        account_wait()
+        _WAITING.discard(ticket)
+        if acquired:
+            LOCK.release()
 
 
-async def apply_planning_hotels(days, preference, *, wait_for_slot=False):
+async def apply_planning_hotels(days, preference, *, wait_for_slot=False, wait_budget=None):
     """用已核对的美团候选设置酒店；第一名作默认，其余保留为备选。"""
     if not days or any(d.hotel and d.hotel.source in {"booked","manual"} for d in days):
         return False
@@ -322,7 +380,7 @@ async def apply_planning_hotels(days, preference, *, wait_for_slot=False):
         valid=sum(a.location_verified is True and not a.dining for a in day.attractions)
         return (valid>0,not day.is_transfer_day and not day.start_anchor,valid)
     index=max(range(len(days)),key=lambda i:score(days[i]))
-    report=await hotel_reference(days,index,preference,wait_for_slot=wait_for_slot)
+    report=await hotel_reference(days,index,preference,wait_for_slot=wait_for_slot,wait_budget=wait_budget)
     hotels=[]
     for row in report["items"]:
         # 推荐卡片仍归属美团原门店，价格评分不能贴到高德返回的别名或其他地点。

@@ -142,7 +142,7 @@
       "done": "Done!"
     },
     "messages": {
-      "travelDaysTooLong": "Trip duration cannot exceed 30 days",
+      "travelDaysTooLong": "The trip can be at most {max} days in total",
       "endDateEarlier": "End date cannot be earlier than start date",
       "selectDate": "Please select dates",
       "generateSuccess": "Trip plan generated successfully!",

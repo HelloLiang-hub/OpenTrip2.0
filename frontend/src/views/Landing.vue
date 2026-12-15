@@ -17,6 +17,7 @@
           <form v-else class="ot-home-form" @invalid.capture="revealInvalidField" @submit.prevent="handleSubmit">
             <div class="ot-form-cities">
               <h2><EnvironmentOutlined />行程安排</h2>
+              <p id="trip-limit-hint" class="ot-trip-limit-hint">最多 {{ MAX_DESTINATIONS }} 个目的地，全程合计最多 {{ MAX_TRIP_DAYS }} 天。</p>
               <div v-for="(item, index) in formData.cities" :key="item.key" class="ot-form-city" :class="{ 'new-stop': index > 0 }">
                 <div v-if="index > 0" class="ot-city-head">
                   <span>第 {{ index + 1 }} 站</span>
@@ -47,8 +48,8 @@
                     <label :for="'stay-' + item.key">停留天数</label>
                     <div class="ot-stepper">
                       <button type="button" aria-label="减少停留天数" :disabled="Number(item.days) <= 1" @click="stepDays(item, -1)"><MinusOutlined /></button>
-                      <input :id="'stay-' + item.key" v-model.number="item.days" type="number" inputmode="numeric" required min="1" max="15">
-                      <button type="button" aria-label="增加停留天数" :disabled="Number(item.days) >= 15" @click="stepDays(item, 1)"><PlusOutlined /></button>
+                      <input :id="'stay-' + item.key" v-model.number="item.days" type="number" inputmode="numeric" required min="1" :max="maxStayDays(item)" aria-describedby="trip-limit-hint">
+                      <button type="button" aria-label="增加停留天数" :disabled="Number(item.days) >= maxStayDays(item)" @click="stepDays(item, 1)"><PlusOutlined /></button>
                     </div>
                   </div>
                 </div>
@@ -65,7 +66,7 @@
                   <label>到站时间 <input v-model="item.arrival_time" type="time"></label></div>
                 </details>
               </div>
-              <button v-if="formData.cities.length < 5" class="ot-add-city" type="button" @click="addCity">
+              <button v-if="formData.cities.length < MAX_DESTINATIONS" class="ot-add-city" type="button" :disabled="totalDays >= MAX_TRIP_DAYS" @click="addCity">
                 <PlusOutlined /> 添加城市
               </button>
               <details class="ot-agent-constraints">
@@ -185,6 +186,8 @@ const progressDetail = ref('')
 const noDriving = ref(false)
 const fixedStops = ref<{name:string;day:number|'';time:string}[]>([])
 const ACTIVE_TASK = 'opentripAgentActiveTask'
+const MAX_DESTINATIONS = 3
+const MAX_TRIP_DAYS = 7
 const planCode = ref('')
 const historyFailed = ref(false)
 const historyLoading = ref(false)
@@ -226,7 +229,10 @@ const formData = reactive<LandingFormData>({
   free_text_input: '',
 })
 
-const totalDays = computed(() => formData.cities.reduce((sum, cs) => sum + (cs.days || 1), 0))
+const stayDays = (item: FormCity) => Math.max(1, Number(item.days) || 1)
+const totalDays = computed(() => formData.cities.reduce((sum, cs) => sum + stayDays(cs), 0))
+// 给其他目的地保留各自天数，当前站只能使用剩余天数。
+const maxStayDays = (item: FormCity) => Math.max(1, MAX_TRIP_DAYS - (totalDays.value - stayDays(item)))
 
 const computedEndDate = computed(() => {
   if (!formData.start_date) return null
@@ -245,7 +251,7 @@ function openDeparturePicker(event: MouseEvent) {
 }
 
 const stepDays = (item: FormCity, delta: number) => {
-  item.days = Math.min(15, Math.max(1, Math.round(Number(item.days) || 1) + delta))
+  item.days = Math.min(maxStayDays(item), Math.max(1, Math.round(stayDays(item)) + delta))
   if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     document.getElementById('stay-' + item.key)?.animate(
       [{ transform: 'translateY(' + delta * 3 + 'px)', opacity: .6 }, { transform: 'none', opacity: 1 }],
@@ -255,9 +261,9 @@ const stepDays = (item: FormCity, delta: number) => {
 }
 
 const addCity = async () => {
-  if (formData.cities.length >= 5) return
+  if (formData.cities.length >= MAX_DESTINATIONS || totalDays.value >= MAX_TRIP_DAYS) return
   const key = nextCityKey++
-  formData.cities.push({ key, days: 2 })
+  formData.cities.push({ key, days: Math.min(2, MAX_TRIP_DAYS - totalDays.value) })
   await nextTick()
   document.getElementById('city-' + key)?.focus()
 }
@@ -349,8 +355,12 @@ const handleSubmit = async () => {
     message.error(t('home.messages.selectDate'))
     return
   }
-  if (totalDays.value > 30) {
-    message.warning(t('home.messages.travelDaysTooLong'))
+  if (validCities.length > MAX_DESTINATIONS) {
+    message.warning(`最多添加 ${MAX_DESTINATIONS} 个目的地。`)
+    return
+  }
+  if (totalDays.value > MAX_TRIP_DAYS) {
+    message.warning(t('home.messages.travelDaysTooLong', { max: MAX_TRIP_DAYS }))
     return
   }
 
@@ -455,6 +465,7 @@ const handleSubmit = async () => {
 }
 .ot-home-form label, .ot-option-field legend { color: var(--form-ink); font-size: 14px; font-weight: 650; }
 .ot-form-cities { display: grid; gap: 0; }
+.ot-home-form .ot-trip-limit-hint { margin: 0 0 12px; color: #49647c; font-size: 13px; line-height: 1.5; }
 .ot-home-form .ot-trip-fields { grid-template-columns: minmax(0, 1fr) minmax(136px, 1fr) minmax(108px, .74fr); gap: 10px; }
 .ot-home-form .ot-extra-city { grid-template-columns: minmax(0, 1fr) minmax(108px, .39fr); margin-top: 0; }
 .ot-home-form .ot-trip-fields .ot-city-field { grid-column: auto; }

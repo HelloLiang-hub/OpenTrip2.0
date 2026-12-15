@@ -89,13 +89,76 @@ def test_auto_groups_wait_across_cities_and_manual_query_does_not_queue(monkeypa
     assert len(queue)==1 and queue[0]["day"]==2 and queue[0]["elapsed_ms"]==10_000
 
 
-def test_enrich_only_enables_queue_for_multiple_hotel_groups(monkeypatch):
+def test_enrich_shares_wait_budget_and_also_queues_single_city(monkeypatch):
     choose=AsyncMock(return_value=True)
     monkeypatch.setattr(meituan,"apply_planning_hotels",choose)
     monkeypatch.setattr(routing,"amap_key",lambda:"synthetic")
     days=[day("大理市","532901",0,spot=False),day("昆明市","530100",1,spot=False)]
     asyncio.run(routing.enrich_routes(None,days,"步行",hotel_groups=[([0],"高档型"),([1],"高档型")],use_meituan=True))
-    assert [c.kwargs for c in choose.await_args_list]==[{"wait_for_slot":True}]*2
+    budgets=[c.kwargs["wait_budget"] for c in choose.await_args_list]
+    assert len(budgets)==2 and budgets[0] is budgets[1] and budgets[0].remaining==15
     choose.reset_mock()
     asyncio.run(routing.enrich_routes(None,days[:1],"步行",hotel_groups=[([0],"高档型")],use_meituan=True))
-    assert choose.await_args.kwargs=={"wait_for_slot":False}
+    assert choose.await_args.kwargs["wait_budget"].remaining==15
+    assert choose.await_args.kwargs["wait_budget"] is not budgets[0]
+
+@pytest.mark.parametrize("elapsed,waiters,waited", [(22,0,8),(5,0,None),(22,1,None)])
+def test_automatic_queue_only_waits_for_a_slot_within_budget(monkeypatch, elapsed, waiters, waited):
+    """验证短冷却、长冷却和前面有人排队的三个边界。"""
+    picked=day("大理市","532901",0)
+    clock=[100.0+elapsed]
+    calls=[]
+    events=[]
+
+    async def sleep(seconds):
+        clock[0]+=seconds
+
+    async def query(*_):
+        calls.append(clock[0])
+        return []
+
+    async def run():
+        monkeypatch.setattr(meituan,"LOCK",asyncio.Lock())
+        monkeypatch.setattr(meituan,"CACHE",{})
+        monkeypatch.setattr(meituan,"ATTEMPTS",deque([100.0]))
+        monkeypatch.setattr(meituan,"_WAITING",set(object() for _ in range(waiters)))
+        monkeypatch.setattr(meituan,"monotonic",lambda:clock[0])
+        monkeypatch.setattr(meituan,"asyncio",SimpleNamespace(sleep=sleep,gather=asyncio.gather,timeout=asyncio.timeout))
+        monkeypatch.setattr(meituan,"metered_hotel_cards",query)
+        monkeypatch.setattr(meituan.planning_meter,"agent_event",lambda *a,**kw:events.append((a,kw)))
+        budget=meituan.HotelWaitBudget()
+        if waited is None:
+            with pytest.raises(meituan.HotelReferenceError) as exc:
+                await meituan.hotel_reference([picked],0,"高档型",wait_budget=budget)
+            assert exc.value.reason=="queue_timeout" and budget.remaining==15 and calls==[]
+            assert events[-1][0]==("limit","hotel_search","queue_skipped")
+        else:
+            await meituan.hotel_reference([picked],0,"高档型",wait_budget=budget)
+            assert calls==[130.0] and budget.remaining==15-waited
+            assert events[-1][0]==("limit","hotel_search","queued")
+        assert not meituan.LOCK.locked() and len(meituan._WAITING)==waiters
+
+    asyncio.run(run())
+
+
+def test_queue_timeout_releases_waiter_without_calling_provider(monkeypatch):
+    picked=day("昆明市","530100",0)
+
+    async def run():
+        lock=asyncio.Lock()
+        await lock.acquire()
+        monkeypatch.setattr(meituan,"LOCK",lock)
+        monkeypatch.setattr(meituan,"CACHE",{})
+        monkeypatch.setattr(meituan,"ATTEMPTS",deque())
+        monkeypatch.setattr(meituan,"_WAITING",set())
+        query=AsyncMock()
+        monkeypatch.setattr(meituan,"metered_hotel_cards",query)
+        budget=meituan.HotelWaitBudget(0.01)
+        with pytest.raises(meituan.HotelReferenceError) as exc:
+            await meituan.hotel_reference([picked],0,"高档型",wait_budget=budget)
+        assert exc.value.reason=="queue_timeout"
+        assert not meituan._WAITING and lock.locked() and query.await_count==0
+        assert budget.remaining==0
+        lock.release()
+
+    asyncio.run(run())

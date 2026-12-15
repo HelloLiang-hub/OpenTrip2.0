@@ -142,7 +142,7 @@
       "done": "完了！"
     },
     "messages": {
-      "travelDaysTooLong": "旅行日数は 30 日以内にしてください",
+      "travelDaysTooLong": "旅行全体で最大 {max} 日までです",
       "endDateEarlier": "終了日は開始日より後にしてください",
       "selectDate": "日付を選択してください",
       "generateSuccess": "旅行プランの生成に成功しました!",
