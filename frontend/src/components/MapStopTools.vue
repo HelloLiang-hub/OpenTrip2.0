@@ -7,7 +7,13 @@
         @click="toggleNearby">查周边</button>
     </div>
     <div v-if="panel === 'replace'" class="ot-stop-tool-panel">
-      <PlacePicker input-id="map-replacement" :city="city" v-model="query" :disabled="busy" @select="emit('replace', $event)" />
+      <PlacePicker input-id="map-replacement" :city="city" v-model="query" :disabled="busy"
+        :selected-id="selectedPlace?.id" initial-open @update:model-value="clearSelection" @select="chooseReplacement" />
+      <div v-if="selectedPlace" class="ot-stop-confirm">
+        <div><strong>{{ selectedPlace.name }}</strong><small v-if="selectedPlace.address">{{ selectedPlace.address }}</small></div>
+        <button class="ot-lite" type="button" :disabled="busy" @click="confirmReplacement">{{ busy ? '正在保存…' : '确认更换定位' }}</button>
+      </div>
+      <p v-if="replacementFailed" role="alert">暂时无法更换定位，可重试或改选地点。</p>
     </div>
     <div v-if="panel === 'nearby' && location" class="ot-stop-tool-panel">
       <div class="ot-nearby-tabs" aria-label="周边类别">
@@ -32,19 +38,21 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import PlacePicker from '@/components/PlacePicker.vue'
 import { amapDirections } from '@/content/amapDirections'
 import { hasNearbyPosition, type NearbyResults } from '@/content/nearbyMarkers'
 import { getNearbyPlaces } from '@/services/api'
 import type { Location, MapPlace, NearbyKind } from '@/types'
 
-const props = defineProps<{ city: string; name: string; location?: Location; canReplace: boolean; busy: boolean; nearbyDefault: NearbyKind; canLocateNearby: boolean; nearbySelection: string | null }>()
-const emit = defineEmits<{ replace: [MapPlace]; 'nearby-results': [NearbyResults | null]; 'focus-nearby': [string] }>()
+const props = defineProps<{ city: string; name: string; location?: Location; canReplace: boolean; busy: boolean; nearbyDefault: NearbyKind; canLocateNearby: boolean; nearbySelection: string | null; saveReplacement: (place: MapPlace) => Promise<boolean> }>()
+const emit = defineEmits<{ 'nearby-results': [NearbyResults | null]; 'focus-nearby': [string] }>()
 const categories: {key: NearbyKind; label: string}[] = [
   {key: 'transit', label: '公交地铁'}, {key: 'parking', label: '停车场'}, {key: 'food', label: '餐饮'},
 ]
 const query = ref('')
+const selectedPlace = ref<MapPlace>()
+const replacementFailed = ref(false)
 const panel = ref<'replace' | 'nearby' | null>(null)
 const kind = ref<NearbyKind>(props.nearbyDefault)
 const items = ref<MapPlace[]>([])
@@ -60,9 +68,29 @@ function clearNearby() {
 function toggleReplace() {
   clearNearby()
   panel.value = panel.value === 'replace' ? null : 'replace'
-  if (panel.value === 'replace') {
-    query.value = props.name.slice(0, 80)
-    void nextTick(() => document.getElementById('map-replacement')?.focus())
+  clearSelection()
+  if (panel.value === 'replace') query.value = props.name.slice(0, 80)
+}
+function clearSelection() {
+  selectedPlace.value = undefined
+  replacementFailed.value = false
+}
+
+function chooseReplacement(place: MapPlace) {
+  selectedPlace.value = place
+  query.value = place.name
+  replacementFailed.value = false
+}
+
+// 点选只预览；明确确认后才写入路书，失败保留候选方便重试。
+async function confirmReplacement() {
+  if (!selectedPlace.value || props.busy || panel.value !== 'replace') return
+  replacementFailed.value = false
+  if (await props.saveReplacement(selectedPlace.value)) {
+    panel.value = null
+    clearSelection()
+  } else {
+    replacementFailed.value = true
   }
 }
 function toggleNearby() {

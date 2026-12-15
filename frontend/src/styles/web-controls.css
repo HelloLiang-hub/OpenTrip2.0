@@ -169,7 +169,7 @@
 .ot .ot-place-results {position:absolute;z-index:12;inset:calc(100% - 14px) 0 auto;background:#fff;border:1px solid #cbdfef;border-radius:9px;box-shadow:0 12px 26px #173d5c25;overflow:hidden}
 .ot .ot-stop-tool-panel .ot-place-results {position:static;margin-top:5px;box-shadow:none}
 .ot .ot-place-results ul,.ot .ot-nearby-results {list-style:none;padding:0;margin:0}
-.ot .ot-place-results ul {max-height:240px;overflow:auto}
+.ot .ot-place-results ul {max-height:240px;overflow:auto;touch-action:pan-y}
 .ot .ot-place-results p,.ot .ot-stop-tool-panel p {color:#46637d;font-size:12px;padding:8px 10px;margin:0}
 .ot .ot-place-results button {display:grid;width:100%;min-height:42px;gap:2px;text-align:left;border:0;background:transparent;color:#16344f;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
 .ot .ot-place-results li + li {border-top:1px solid #e5eff6}
@@ -180,7 +180,11 @@
 .ot .ot-stop-actions .ot-link,.ot .ot-nearby-tabs .ot-link {font-size:12px;padding:4px 0;min-height:28px}
 .ot .ot-nearby-tabs button[aria-pressed=true] {text-decoration:underline;text-underline-offset:4px;font-weight:700}
 .ot .ot-stop-tool-panel {background:#f3f9fd;border:1px solid #d9eaf6;border-radius:8px;padding:7px;margin-top:2px}
-.ot .ot-stop-tool-panel input {height:34px;padding:5px 8px;background:white;border:1px solid #b8d6ed;border-radius:6px;color:#16344f;font:inherit;font-size:13px}
+.ot .ot-stop-tool-panel input {min-height:40px;padding:5px 8px;background:white;border:1px solid #b8d6ed;border-radius:6px;color:#16344f;font:inherit;font-size:16px}
+.ot .ot-stop-confirm {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin-top:7px}
+.ot .ot-stop-confirm > div {flex:1 1 10rem;min-width:0;overflow-wrap:anywhere}
+.ot .ot-stop-confirm small {display:block;color:#46637d}
+.ot .ot-stop-confirm button {min-height:44px;margin-left:auto}
 .ot .ot-nearby-results li {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #dcebf6;font-size:12px;overflow-wrap:anywhere}
 .ot .ot-nearby-results small {white-space:nowrap}
 @media(max-width:690px){.ot .ot-stop-actions .ot-link,.ot .ot-nearby-tabs .ot-link{min-height:44px;display:inline-flex;align-items:center}}
