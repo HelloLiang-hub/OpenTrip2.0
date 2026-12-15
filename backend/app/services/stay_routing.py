@@ -510,12 +510,13 @@ def choose_map_poi(rows, city, name, address, *, allow_default=False, city_adcod
 
 
 async def verified_poi(client, city, name, address="", *, city_adcode=None, allow_default=True, limit=None):
-    """先按选中城市查；县级市可扩大检索，但候选仍须落在原区划。"""
+    """优先核对名称地址，失败才用原区划内高德第一条可定位结果。"""
     regions = [city_adcode or city]
     parent = parent_search_code(city_adcode)
     if parent:
         regions.append(parent)
     query = re.split(r"[（(]", name, 1)[0].strip() if city_adcode else name
+    fallback = None
     for region in regions:
         issues = []
         async def fetch():
@@ -527,12 +528,19 @@ async def verified_poi(client, city, name, address="", *, city_adcode=None, allo
         else:
             data = await fetch()
         if issues:
-            return None, issues[-1]
-        match = choose_map_poi(data.get("pois"), city, name, address, allow_default=allow_default,
-                               city_adcode=city_adcode)
+            return (fallback, None) if fallback else (None, issues[-1])
+        rows = data.get("pois")
+        match = choose_map_poi(rows, city, name, address, allow_default=allow_default, city_adcode=city_adcode)
         if match:
             return match, None
-    return None, "not_found"
+        # 保留首个有效候选，但不抢在区划扩查可能找到的名称或地址匹配之前。
+        if not fallback and allow_default and city_adcode and isinstance(rows, list):
+            for row in rows:
+                if (isinstance(row, dict) and matches_adcode(city_adcode, row.get("adcode"))
+                        and (point := position(row.get("location")))):
+                    fallback = point, row, "provider_first"
+                    break
+    return (fallback, None) if fallback else (None, "not_found")
 
 
 def hotel_preference_rank(preference: str, poi_type: str) -> int:
