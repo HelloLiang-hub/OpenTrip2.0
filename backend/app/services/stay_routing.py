@@ -510,12 +510,13 @@ def choose_map_poi(rows, city, name, address, *, allow_default=False, city_adcod
 
 
 async def verified_poi(client, city, name, address="", *, city_adcode=None, allow_default=True, limit=None):
-    """先按选中城市查；县级市可扩大检索，但候选仍须落在原区划。"""
+    """优先核对名称地址，失败才用原区划内高德第一条可定位结果。"""
     regions = [city_adcode or city]
     parent = parent_search_code(city_adcode)
     if parent:
         regions.append(parent)
     query = re.split(r"[（(]", name, 1)[0].strip() if city_adcode else name
+    fallback = None
     for region in regions:
         issues = []
         async def fetch():
@@ -527,22 +528,35 @@ async def verified_poi(client, city, name, address="", *, city_adcode=None, allo
         else:
             data = await fetch()
         if issues:
-            return None, issues[-1]
-        match = choose_map_poi(data.get("pois"), city, name, address, allow_default=allow_default,
-                               city_adcode=city_adcode)
+            return (fallback, None) if fallback else (None, issues[-1])
+        rows = data.get("pois")
+        match = choose_map_poi(rows, city, name, address, allow_default=allow_default, city_adcode=city_adcode)
         if match:
             return match, None
-    return None, "not_found"
+        # 保留首个有效候选，但不抢在区划扩查可能找到的名称或地址匹配之前。
+        if not fallback and allow_default and city_adcode and isinstance(rows, list):
+            for row in rows:
+                if (isinstance(row, dict) and matches_adcode(city_adcode, row.get("adcode"))
+                        and (point := position(row.get("location")))):
+                    fallback = point, row, "provider_first"
+                    break
+    return (fallback, None) if fallback else (None, "not_found")
 
 
 def hotel_preference_rank(preference: str, poi_type: str) -> int:
     patterns = {
         "经济型": r"经济型|快捷|青年旅舍",
         "舒适型": r"舒适型|三星级?",
-        "高端": r"高端|豪华|四星级?|五星级?",
-        "民宿": r"民宿",
+        "高档型": r"高档型|四星级?",
+        "豪华型": r"豪华型|五星级?",
+        "民宿": r"民宿|客栈",
     }
+    # 高德保底也区分高档与豪华，旧的「高端」仍接受这两档。
     requested = next((key for key in patterns if key in preference), None)
+    if not requested and "高端" in preference:
+        if re.search(r"高端|高档型|豪华|四星级?|五星级?", poi_type):
+            return 0
+        return 2 if any(re.search(pattern, poi_type) for pattern in patterns.values()) else 1
     if requested is None:
         return 0
     if re.search(patterns[requested], poi_type):

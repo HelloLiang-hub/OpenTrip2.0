@@ -18,6 +18,13 @@ def _record_request(request):
     planning_meter.model_request(request)
 
 
+def _apply_deepseek_non_thinking(params):
+    """OpenTrip 的 DeepSeek 请求统一关闭思考，不影响其他模型。"""
+    if params["model"].strip().lower().startswith("deepseek"):
+        # OpenAI SDK 将 extra_body 合并到实际请求的 JSON。
+        params["extra_body"] = {"thinking": {"type": "disabled"}}
+
+
 class DirectOpenAILLM:
     """轻量 LLM 适配器，保留 OpenAI 兼容接口及调用计量。"""
 
@@ -71,6 +78,8 @@ class DirectOpenAILLM:
             "stop": kwargs.get("stop"),
         }
 
+        _apply_deepseek_non_thinking(request_kwargs)
+
         if kwargs.get("response_format") is not None:
             request_kwargs["response_format"] = kwargs["response_format"]
 
@@ -106,6 +115,7 @@ class DirectOpenAILLM:
         token = _requested_model.set(self.model)
         try:
             params = {"model": self.model, "messages": messages, "stream": False}
+            _apply_deepseek_non_thinking(params)
             if tools:
                 params.update(tools=tools, tool_choice="auto")
             elif self.model.strip().lower().startswith("deepseek"):

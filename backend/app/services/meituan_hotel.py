@@ -10,14 +10,13 @@ from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from time import monotonic
-from unicodedata import normalize
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 from ..models.schemas import Hotel, Location
 from ..club import planning_meter
 from .amap_service import route_for
-from .stay_routing import HOTEL_TYPES, amap, clean, key_text, km, mode_for, position, same_city
+from .stay_routing import amap, clean, key_text, km, mode_for, position, same_city
 
 CLI = Path("/opt/opentrip-meituan/node_modules/@meituan-travel/travel-cli/mttravel-bundle.cjs")
 TOKEN = Path("/run/opentrip-meituan-token.json")
@@ -29,7 +28,11 @@ ADDRESS = re.compile(r"^\s*(?:[-*]\s*)?(?:\*\*)?(?:街道门牌地址|完整街�
 GRADES = re.compile(r"美团(高档型|豪华型|高端型|舒适型|经济型|民宿|客栈)")
 RATING = re.compile(r"美团真实评分\s*([1-5](?:\.\d{1,2})?)(?![\d.])")
 PRICE = re.compile(r"[￥¥]\s*(?:\d{1,5}[Xx]{1,4}|[Xx]{1,5}|[<＜]\s*\d{1,5})\s*起\s*/\s*晚")
-PREFS = {"经济型酒店":"经济型","舒适型酒店":"舒适型","高端酒店":"高端型","民宿":"民宿"}
+HOTEL_CANDIDATE_LIMIT = 3
+MEITUAN_HOTEL_TIERS = ("经济型", "舒适型", "高档型", "豪华型")
+# 旧行程仍保留原有档次语义，不把旧「高端」硬改成某一档。
+PREFS = {tier: tier for tier in (*MEITUAN_HOTEL_TIERS, "民宿")}
+PREFS.update({"经济型酒店": "经济型", "舒适型酒店": "舒适型", "高端酒店": "高端型", "高端型": "高端型"})
 
 
 class HotelReferenceError(Exception):
@@ -80,7 +83,7 @@ def parse_cards(raw):
                         current=None
             continue
         current=None
-        if len(rows)>=6:
+        if len(rows)>=HOTEL_CANDIDATE_LIMIT:
             break
         name=card["name"].replace(r"\(","(").replace(r"\)",")").strip()
         link=source_link(card["url"])
@@ -128,8 +131,15 @@ def stay_area(days):
 
 
 def query_text(city,area,start,end,pref):
-    return (f"只查住宿，不下单。{city}，优先在{area}附近这一个活动片区找五家不同的酒店；没有五家就按实际返回，不凑数。"
-            f"{start.isoformat()}入住，{end.isoformat()}离店；2位成人、1间作为查询参考，住宿偏好{pref}。"
+    """按美团原档次传参，不用高端、星级等近义词代替。"""
+    tier_hint = (
+        f"住宿偏好：优先推荐美团原档次标注为「{pref}」的酒店；请按原卡片档次标注，不要改写或合并档次。"
+        if pref in MEITUAN_HOTEL_TIERS else
+        "住宿偏好：民宿或客栈；保留原卡片类型。" if pref == "民宿" else
+        f"住宿偏好{pref}。"
+    )
+    return (f"只查住宿，不下单。{city}，优先在{area}附近这一个活动片区查不同酒店，最多返回 {HOTEL_CANDIDATE_LIMIT} 家；不足就按实际返回，不凑数。"
+            f"{start.isoformat()}入住，{end.isoformat()}离店；2位成人、1间作为查询参考。{tier_hint}"
             "只返回同城的完整酒店分店名，以及原有美团酒店卡片（详情链接、美团档次、美团真实评分、原样脱敏起价）。"
             "每家保留原始 Markdown 酒店卡片（链接及档次评分），卡片紧接下一行必须写‘地址：<该店在美团的完整地址>’。有门牌号就给门牌号，没有门牌号可给准确方位；无地址就写‘地址：未提供’。不要把地址集中到末尾，不要猜测。"
             "不要预订，不要编造或还原精确报价。")
@@ -195,50 +205,20 @@ async def metered_hotel_cards(city,query,args,day):
                                     elapsed_ms=round((monotonic()-start)*1000),tool_args=args)
 
 
-def same_branch(card,map_name,city):
-    """核对分店，允许同城前缀、标点及同一分店的店名词序差异。"""
-    city_key=key_text(city)
-    def parts(value):
-        value=normalize("NFKC",value)
-        root,_,branch=value.partition("(")
-        def strip_city(text):
-            text=key_text(text)
-            return text.removeprefix(city_key).removeprefix("市") if city_key and text.startswith(city_key) else text
-        return strip_city(root),strip_city(branch)
-    source,source_branch=parts(card["name"])
-    target,target_branch=parts(map_name)
-    if not source or not target or source_branch!=target_branch:
-        return False
-    # 只有分店后缀一致时才容许主体词序有差异，例如“海景花园／花园海景”。
-    return source==target or (len(source_branch)>=5 and len(source)>=7 and
-                              source[:3]==target[:3] and sorted(source)==sorted(target))
-
-
 async def locate_candidate(client,card,day,city):
-    """有美团地址时优先用「店名 地址」查询，无结果再用店名。"""
-    async def search(keyword):
-        data=await amap(client,"/v3/place/text",keywords=keyword,types=HOTEL_TYPES,
-                        city=city,citylimit="true",offset=8,page=1,extensions="all")
-        rows=data.get("pois") or []
-        if not rows:
-            return None,False
-        row=rows[0]
-        # 只检查高德首条；查到别家时丢弃美团候选，不用其他地点补位。
+    """按美团酒店全名搜索一次，取同城首条可用于路线的高德结果。"""
+    data=await amap(client,"/v3/place/text",keywords=card["name"],city=city,citylimit="true",
+                    offset=8,page=1,extensions="all")
+    for row in data.get("pois") or []:
         if not isinstance(row,dict) or not same_city(city,clean(row.get("cityname")) or clean(row.get("pname"))):
-            return None,True
+            continue
         ident,loc=clean(row.get("id")),position(row.get("location"))
         map_name,address=clean(row.get("name")),clean(row.get("address"))
-        if ident and loc and map_name and same_branch(card,map_name,city):
-            return (ident,loc,map_name,address),True
-        return None,True
-
-    source_address=card.get("meituan_address")
-    match,has_results=await search(f'{card["name"]} {source_address}') if source_address else (None,False)
-    if not has_results:
-        match,_=await search(card["name"])
-    if match is None:
+        # 不核对类别、分店名或门牌；只跳过无法设置地图起终点的记录。
+        if ident and loc and map_name:
+            break
+    else:
         return None
-    ident,loc,map_name,address=match
     base={**card,"map_name":map_name,"address":address,"poi_id":ident,
           "location":loc.model_dump(),"minutes":None}
     points=[a.location for a in day.attractions if a.location_verified and not a.dining]
@@ -301,15 +281,15 @@ async def hotel_reference(days, index, preference):
             except (ValueError,httpx.HTTPError,asyncio.TimeoutError):
                 return None
         async with httpx.AsyncClient(timeout=5) as client:
-            # 一次向美团要五家，先核对全部，再从可信候选中挑三家。
-            checked=[v for v in await asyncio.gather(*(assess(client,c) for c in cards[:5])) if v]
+            # 即使美团多返回，也只核验请求上限内的候选。
+            checked=[v for v in await asyncio.gather(*(assess(client,c) for c in cards[:HOTEL_CANDIDATE_LIMIT])) if v]
         checked.sort(key=lambda r:(r["minutes"] is None,not preference_match(pref,r["tier"]),
                                    r["minutes"] or 0,-float(r["rating"] or 0)))
         unique={}
         for r in checked:
             r["matches_preference"]=preference_match(pref,r["tier"])
             unique.setdefault(r["poi_id"],r)
-        checked=list(unique.values())[:3]
+        checked=list(unique.values())[:HOTEL_CANDIDATE_LIMIT]
         reply={"items":checked,"city":city,"area":area,"check_in":start.isoformat(),"check_out":end.isoformat(),
                "preference":pref,"cached":False}
         CACHE[key]=(monotonic(),reply)
@@ -330,14 +310,18 @@ async def apply_planning_hotels(days, preference):
     report=await hotel_reference(days,index,preference)
     hotels=[]
     for row in report["items"]:
-        hotels.append(Hotel(name=row["map_name"],poi_id=row["poi_id"],address=row["address"],
+        # 推荐卡片仍归属美团原门店，价格评分不能贴到高德返回的别名或其他地点。
+        hotels.append(Hotel(name=row["name"],poi_id=row["poi_id"],address=row["meituan_address"] or row["address"],
                             location=Location.model_validate(row["location"]),source="meituan",
                             source_url=row["url"],rating=row["rating"],price_range=row["masked_price"],
                             type=row["tier"]))
     if not hotels:
         return False
     minutes=report["items"][0]["minutes"]
-    note=f"按第 {days[index].day_index+1} 天试算，住宿相关路段约 {minutes} 分钟" if minutes is not None else "分店已定位，通勤以实际路线为准"
+    chosen=report["items"][0]
+    note=f"按第 {days[index].day_index+1} 天试算，住宿相关路段约 {minutes} 分钟" if minutes is not None else "使用高德候选定位，通勤以实际路线为准"
+    if key_text(chosen["map_name"]) != key_text(chosen["name"]):
+        note += f" · 高德定位：{chosen['map_name']}"
     for day in days:
         day.hotel=hotels[0].model_copy(deep=True)
         day.hotel_alternatives=[h.model_copy(deep=True) for h in hotels[1:]]

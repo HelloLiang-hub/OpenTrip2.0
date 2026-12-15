@@ -204,12 +204,8 @@ const transportOptions = [
   { value: '驾车', label: '自驾' },
   { value: '步行', label: '步行' },
 ]
-const accommodationOptions = [
-  { value: '经济型酒店', label: '经济型' },
-  { value: '舒适型酒店', label: '舒适型' },
-  { value: '高端酒店', label: '高端型' },
-  { value: '民宿', label: '民宿' },
-]
+// 表单显示、提交与美团的档次词用同一个值，避免泛称「高端」。
+const accommodationOptions = ['经济型', '舒适型', '高档型', '豪华型', '民宿'].map(tier => ({ value: tier, label: tier }))
 
 const interestOptions = [
   { value: '历史文化', labelKey: 'home.interests.history' },
@@ -225,7 +221,7 @@ const formData = reactive<LandingFormData>({
   cities: [{ key: 0, days: 2 }],
   start_date: '',
   transportation: '公共交通',
-  accommodation: '经济型酒店',
+  accommodation: '经济型',
   preferences: [],
   free_text_input: '',
 })
@@ -527,7 +523,7 @@ const handleSubmit = async () => {
 .ot-form-preferences h2 { margin: 0; font-size: 17px; font-weight: 720; color: var(--form-ink); }
 .ot-option-field legend { float: none; width: auto; margin: 0 0 6px; }
 .ot-option-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ot-option-group--stay { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ot-option-group--stay { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ot-option { position: relative; cursor: pointer; }
 .ot-home-form .ot-option input {
   position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: 0;
@@ -576,7 +572,7 @@ const handleSubmit = async () => {
   .ot-plan-total small { display: block; }
 }
 @container (max-width: 300px) {
-  .ot-option-group--stay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ot-option-group--stay { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ot-home-form .ot-trip-fields:not(.ot-extra-city) { grid-template-columns: minmax(0, 1fr) minmax(110px, .80fr); }
 
   .ot-plan-total small { display: inline; }
