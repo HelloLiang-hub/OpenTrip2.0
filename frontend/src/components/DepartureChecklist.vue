@@ -60,7 +60,7 @@ onBeforeUnmount(() => { version++ })
 <template>
   <div class="departure-list">
     <p v-if="!planId" class="aux-note">请从历史行程打开这份路书，再保存勾选进度。</p>
-    <p v-else-if="loading" class="aux-note" role="status">正在加载出发清单…</p>
+    <p v-else-if="loading" class="aux-note trip-loading" role="status">正在加载出发清单…</p>
     <div v-if="error" class="aux-error" role="alert">{{ error }} <button v-if="!state" class="ot-link" @click="load">重试</button></div>
     <template v-if="state">
       <div class="departure-summary">
@@ -84,24 +84,38 @@ onBeforeUnmount(() => { version++ })
 </template>
 
 <style scoped>
-.departure-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px 12px;padding:13px 15px;background:#ecf6fc;border:1px solid #d4e7f3;border-radius:12px}
+.departure-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px 12px;padding:13px 15px;background:#ecf6fc;border:0;border-radius:12px}
 .departure-summary p {margin:0;color:#365b72;line-height:1.6}
 .departure-summary strong {color:#165983;font-size:14px;white-space:nowrap}
 .departure-summary progress {grid-column:1/-1;width:100%;height:6px;border:0;border-radius:99px;overflow:hidden;appearance:none;background:#d8e8f1;accent-color:#2877a2}
 .departure-summary progress::-webkit-progress-bar {background:#d8e8f1}
 .departure-summary progress::-webkit-progress-value {background:#3985a9;border-radius:99px}
 .departure-summary progress::-moz-progress-bar {background:#3985a9;border-radius:99px}
-.departure-group {margin-top:clamp(16px,2.5vw,24px);border:1px solid #dbe8f0;border-radius:12px;overflow:hidden;background:#fcfdfe}
-.departure-group h3 {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:9px 13px;font-size:14px;background:#f1f6fa;color:#183b53}
+.departure-group {margin-top:clamp(16px,2.5vw,24px);}
+.departure-group h3 {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:8px 0;font-size:16px;color:#183b53}
 .departure-group h3 span {font-size:12px;font-weight:500;color:#4d6a7e}
 .departure-group ul {list-style:none;margin:0;padding:0;border-top:1px solid #e1ebf0}
 .departure-group li + li {border-top:1px solid #e1ebf0}
-.departure-group label {display:flex;align-items:flex-start;gap:10px;padding:10px 13px;min-height:44px;cursor:pointer;color:#17364e}
+.departure-group label {display:flex;align-items:flex-start;gap:10px;padding:13px 2px;min-height:44px;cursor:pointer;color:#17364e}
 .departure-group label:focus-within {outline:2px solid #4385aa;outline-offset:-2px}
 @media(hover:hover){.departure-group label:hover {background:#f1f7fb}}
-.departure-group label.done {background:#f4f8fa}
+.departure-group label.done small {color:var(--trip-muted)}
 .departure-group label.done b {text-decoration:line-through;color:#526c7a}
-.departure-group input {inline-size:19px;block-size:19px;margin:2px 0 0;accent-color:#2679a7;flex:none}
+.departure-group input {
+  appearance:none;display:grid;place-content:center;flex:none;inline-size:22px;block-size:22px;min-height:0;background:white;
+  padding:0;margin:1px 0 0;border:1.5px solid #86a4b7;border-radius:50%;cursor:pointer;
+}
+.departure-group input:checked {background:var(--ocean);border-color:var(--ocean)}
+.departure-group input:checked::before {
+  content:'';width:10px;height:5px;border:solid white;border-width:0 0 2px 2px;
+  transform:translateY(-1px) rotate(-45deg);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .departure-group input {transition:background-color .18s,border-color .18s}
+  .departure-group input:checked::before {animation:tick .2s ease-out}
+  @keyframes tick {from {transform:rotate(-45deg) scale(.4)}}
+}
+@media (forced-colors:active) {.departure-group input {appearance:auto}}
 .departure-group label span {min-width:0;overflow-wrap:anywhere}
 .departure-group b,.departure-group small {display:block}
 .departure-group small {margin-top:2px;color:#4c6779;font-size:13px;line-height:1.55}

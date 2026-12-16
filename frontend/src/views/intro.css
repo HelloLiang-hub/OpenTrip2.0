@@ -47,12 +47,12 @@ html:has(.ot-intro) {overscroll-behavior-y:none}
 .intro-links {display:flex;align-items:center;gap:26px;margin-top:30px}
 .ot.ot-intro .ot-land-hero .intro-links .ot-start {
   position: relative; isolation: isolate; margin: 0; min-height: 44px; gap: 9px;
-  padding: 0 13px; border: 0; border-radius: 9px; background: none; box-shadow: none;
+  padding: 0 18px; border: 0; border-radius: 12px; background: none; box-shadow: none;
   color: #f7fbff; text-shadow: 0 1px 2px #071b28a8; font-size: 14px; font-weight: 630;
 }
 .ot.ot-intro .ot-land-hero .intro-links .ot-start::before {
-  content: ''; position: absolute; inset: 5px 0; z-index: -1;
-  border: 1px solid #e3f2ff8a; border-radius: 8px; background: #122f456b;
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  border: 1px solid #e3f2ff8a; border-radius: inherit; background: #122f456b;
 }
 .ot.ot-intro .ot-land-hero .intro-links .ot-start:is(:hover,:focus-visible) { background: none; color: #fff; }
 .ot.ot-intro .ot-land-hero .intro-links .ot-start:is(:hover,:focus-visible)::before { background: #16334eaa; }

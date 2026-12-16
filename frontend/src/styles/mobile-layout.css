@@ -290,9 +290,29 @@
     isolation: isolate;
     min-height: 0;
     height: var(--workspace-height);
+    /* 留白计入吸顶高度，选站栏和滚动定位仍以同一个高度为准。 */
+    box-sizing: border-box;
+    padding: 9px 8px;
+    background: white;
+    box-shadow: 0 4px 10px #1939570d;
+  }
+  .ot-roadbook .ot-map-workspace .ot-map-frame {
     overflow: hidden;
+    border-radius: 15px;
+    isolation: isolate;
     background: #edf5fa;
-    box-shadow: 0 5px 12px #19395720;
+  }
+  .ot-roadbook .ot-map-workspace :is(.ot-map-frame,.ot-map-canvas,.ot-route-sketch) {
+    height: 100%;
+  }
+  .ot-roadbook .ot-map-workspace .map-floating {
+    top: 18px;
+    right: 17px;
+    gap: 6px;
+  }
+  .ot-roadbook .ot-map-workspace .map-floating button {
+    border-radius: 50%;
+    box-shadow: 0 2px 8px #173b5526;
   }
   .ot-roadbook .ot-map-workspace .ot-map-sidebar {
     position: relative;

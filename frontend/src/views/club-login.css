@@ -1,5 +1,5 @@
 .arrival-page{
-  --arrival-ink:#173348;--arrival-sub:#496373;--arrival-line:#bdd0dc;--arrival-accent:#1d526f;
+  --arrival-ink:#172e40;--arrival-sub:#496373;--arrival-line:#bdd0dc;--arrival-accent:#1d526f;
   min-height:100svh;padding:0 max(20px,env(safe-area-inset-left)) max(32px,env(safe-area-inset-bottom));
   color:var(--arrival-ink);background:radial-gradient(ellipse at 9% 3%,#d4e7f2,transparent 48%),#eef4f7;
   font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -57,12 +57,12 @@
 @keyframes arrival-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .arrival-input{position:relative;display:flex;align-items:center}
 .arrival-input>.anticon{position:absolute;left:15px;color:#537383;font-size:18px}
-.arrival-form input{padding-left:44px;border-radius:12px;height:51px;background:#f6f8f9;border-color:#d5dfe3}
+.arrival-form input{padding-left:44px;border-radius:12px;height:48px;background:#f8fbfd;border-color:#d9e4ec}
 .arrival-form .arrival-input input:focus{outline:none;border-color:#147792;box-shadow:0 0 0 4px #186a8517;background:white}
 .arrival-input:focus-within>.anticon{color:#125c78}
 .arrival-reveal{height:49px}
 .arrival-form label,.arrival-field{font-size:14px;gap:8px}
-.arrival-submit{display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;background:#095e79;border:none;min-height:52px;border-radius:13px;margin-top:9px;box-shadow:0 5px 14px #0a577023}
+.arrival-submit{display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;background:#10649b;border:none;min-height:48px;border-radius:12px;margin-top:9px;box-shadow:0 3px 9px #155f911a}
 .arrival-switch{justify-content:center}
 .arrival-error:focus,.arrival-intro h1:focus-visible{outline:2px solid #377b94;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
@@ -85,7 +85,7 @@
  .arrival-cover::after{background:linear-gradient(#15263188,transparent 32%,#08203316 55%,#031c2c9e)}
  .arrival-cover-caption p{font-size:clamp(24px,6.5vw,33px);margin-top:10px}
  .arrival-cover-caption p br{display:none}
- .arrival-form-side{position:relative;margin-top:-29px;border-radius:28px 28px 0 0;box-shadow:none;padding:26px 6% max(16px,env(safe-area-inset-bottom))}
+ .arrival-form-side{position:relative;margin-top:-29px;border-radius:20px 20px 0 0;box-shadow:none;padding:26px 6% max(16px,env(safe-area-inset-bottom))}
  .arrival-form-inner{margin:auto;max-width:440px}
  .arrival-intro h1{font-size:30px;margin:10px 0 6px}
  .arrival-intro p:not(.arrival-invite){font-size:13px}

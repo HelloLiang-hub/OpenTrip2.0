@@ -31,7 +31,13 @@ const state = (index: number) => index < current.value ? 'done' :
   <section class="ot-plan-progress" aria-labelledby="ot-plan-progress-title">
     <header class="ot-plan-progress-head">
       <div>
-        <div class="ot-plan-progress-meta">规划进度<template v-if="context && city && city.total > 1"> · 城市 {{ city.index }}/{{ city.total }}</template></div>
+        <div class="ot-plan-progress-meta">
+          <svg v-if="!error" class="planning-mark" width="34" height="34" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+            <path pathLength="1" d="M41.6 12.2A22 22 0 1 0 51.1 43" stroke-width="5.7"/>
+            <path pathLength="1" d="M19 40c0-7 5-12 11-10 5 2 5 8 10 7 4-1 6-7 8-14" stroke-width="5.3"/>
+            <circle cx="54.4" cy="15.8" r="4.05" fill="#ec875c" stroke="none"/>
+          </svg>
+          规划进度<template v-if="context && city && city.total > 1"> · 城市 {{ city.index }}/{{ city.total }}</template></div>
         <div role="status"><h2 id="ot-plan-progress-title">{{ caption }}<span v-if="context && !error"> · {{ context }}</span></h2></div>
       </div>
       <span class="ot-plan-pct" aria-hidden="true">{{ pct }}<small>%</small></span>
@@ -61,6 +67,15 @@ const state = (index: number) => index < current.value ? 'done' :
 </template>
 
 <style scoped>
+.ot-plan-progress-head .ot-plan-progress-meta {display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:14px}
+.planning-mark {color:var(--ocean)}
+@media (prefers-reduced-motion:no-preference) {
+  .planning-mark path {stroke-dasharray:1;animation:trace 650ms ease-out both}
+  .planning-mark path + path {animation-delay:500ms}
+  .planning-mark circle {animation:arrive 280ms 1s ease-out both;transform-box:fill-box;transform-origin:center}
+  @keyframes trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes arrive {from{transform:scale(0)}75%{transform:scale(1.2)}to{transform:scale(1)}}
+}
 .ot-plan-progress{--p-ink:#193e60;--p-muted:#4b657d;--p-blue:#245d92;min-width:0}
 .ot-plan-progress-head{display:flex;align-items:end;justify-content:space-between;gap:8px}
 .ot-plan-progress-meta{font-size:12px;font-weight:700;color:var(--p-muted)}
@@ -71,14 +86,14 @@ const state = (index: number) => index < current.value ? 'done' :
 .ot-plan-meter{position:relative;height:6px;margin:13px 0 16px;overflow:hidden;border-radius:4px;background:#dceaf6}
 .ot-plan-meter-fill{height:100%;overflow:hidden;border-radius:inherit;background:linear-gradient(90deg,#a5d7f7,#4c93d1);position:relative}
 .ot-plan-stages{margin:0;padding:0;list-style:none}
-.ot-plan-stage{position:relative;display:grid;grid-template-columns:24px auto minmax(0,1fr) auto;align-items:center;gap:7px;min-height:39px;padding:4px 8px;
+.ot-plan-stage{position:relative;display:grid;grid-template-columns:24px auto minmax(0,1fr) auto;align-items:center;gap:7px;min-height:44px;padding:4px 8px;
   border:1px solid transparent;border-radius:8px;color:var(--p-ink)}
-.ot-plan-stage:not(:last-child)::after{content:"";position:absolute;left:19px;top:calc(50% + 12px);height:15px;border-left:1px solid #c4d9eb;pointer-events:none}
-.ot-plan-stage[data-state="active"]{border-color:#bcdcf3;background:#ebf6ff}
+.ot-plan-stage:not(:last-child)::after{content:"";position:absolute;left:19px;top:calc(50% + 12px);height:20px;border-left:1px solid #c4d9eb;pointer-events:none}
+.ot-plan-stage[data-state="active"]{background:var(--trip-tint)}
 .ot-plan-stage-node{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;border:1px solid #c3d8ea;background:#fff;color:#375b79;font-size:11px;font-weight:720}
 .ot-plan-stage[data-state="done"] .ot-plan-stage-node{color:#2f6898;background:#e5f2fc;border-color:#c5dcee}
 .ot-plan-stage[data-state="active"] .ot-plan-stage-node{color:#153f64;background:#c8e9ff;border-color:#76aed9}
-.ot-plan-stage-title{font-size:14px;font-weight:690}
+.ot-plan-stage-title{font-size:14px;font-weight:600}
 .ot-plan-stage-state{grid-column:4;color:var(--p-muted);font-size:12px;white-space:nowrap}
 .ot-plan-stage-source{font-size:11px;color:var(--p-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ot-plan-stage-dot{color:#225582;font-weight:720}

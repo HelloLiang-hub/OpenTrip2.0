@@ -28,14 +28,12 @@
  .ot .ot-roadbook .ot-map-toolbar .ot-daypills {grid-column:1/-1;grid-row:2}
 }
 @media(max-width:720px){
- .ot .ot-roadbook .ot-map-workspace .ot-map-split,.ot .ot-roadbook .ot-map-workspace.wide-map .ot-map-split {grid-template-columns:minmax(0,1fr);--map-sticky-top:var(--nav-h);--workspace-height:clamp(172px,32svh,310px)}
+ .ot .ot-roadbook .ot-map-workspace .ot-map-split,.ot .ot-roadbook .ot-map-workspace.wide-map .ot-map-split {grid-template-columns:minmax(0,1fr);--map-sticky-top:calc(var(--nav-h) + var(--map-gap));--workspace-height:clamp(172px,32svh,310px)}
  .ot .ot-roadbook .ot-map-workspace.wide-map .ot-map-split {--workspace-height:min(55svh,calc(100svh - 220px))}
  .ot .ot-roadbook .ot-map-toolbar {padding:10px 12px 12px;gap:8px}
  .ot .ot-roadbook .ot-map-toolbar h2 {font-size:17px}
- .ot .ot-roadbook .ot-map-toolbar .ot-daypills button {min-width:77px}
- .ot .ot-roadbook .ot-map-workspace .map-selection {position:sticky;top:calc(var(--nav-h) + var(--workspace-height));z-index:4}
- .ot .ot-roadbook .ot-map-workspace .ot-map-sidebar :is(button,input,a,summary) {scroll-margin-block-start:calc(var(--nav-h) + var(--workspace-height) + 65px)}
- .ot .ot-roadbook .ot-map-workspace .ot-map-inset {top:var(--nav-h)}
+ .ot .ot-roadbook .ot-map-workspace .map-selection {position:sticky;top:calc(var(--map-sticky-top) + var(--workspace-height));z-index:4}
+ .ot .ot-roadbook .ot-map-workspace .ot-map-sidebar :is(button,input,a,summary) {scroll-margin-block-start:calc(var(--map-sticky-top) + var(--workspace-height) + 65px)}
 }
 @media(prefers-reduced-motion:no-preference){
  .ot .ot-roadbook .ot-map-toolbar .ot-daypills button {transition:transform .22s,background .2s}
@@ -53,10 +51,10 @@
 }
 /* 吸顶底板先遮住滑过的内容，再绘制内侧圆角卡片；保持原栏高，地图无需重算。 */
 .ot.ot-results .ot-roadbook {
-  --book-sticky-bg: #f3f6f7;
+  --book-sticky-bg: #f5f7f9;
 }
 .ot.ot-results .ot-roadbook .book-nav {
-  border: 1px solid transparent; border-radius: 13px; padding-inline: 5px;
+  border: 0; padding-inline: 0;
   background: transparent;
 }
 .ot.ot-results .ot-roadbook :is(.book-nav,.book-tools)::before {
@@ -67,19 +65,36 @@
   clip-path: inset(0 -100vmax);
 }
 .ot.ot-results .ot-roadbook .book-nav::before { inset: -1px; }
-.ot.ot-results .ot-roadbook .book-nav::after {
-  content: ""; display: block; position: absolute; inset: -1px; height: auto;
-  z-index: -1; pointer-events: none; border-radius: inherit; transform: none;
-  border: 1px solid #dce7ed; background: #fbfdff;
-  box-shadow: 0 3px 8px #183d5912, 0 1px 2px #183d590b;
+@media (max-width: 720px) {
+  .ot-roadbook[data-view=map] { --map-gap: 9px; --map-corner: 16px; }
+  /* 导航下沿遮住滚过的卡片边线，地图贴顶时只露出圆角。 */
+  .ot.ot-results .ot-roadbook[data-view=map] .book-nav::before {
+    bottom: calc(-1px - var(--map-gap) - var(--map-corner));
+    box-shadow: none;
+    background:
+      linear-gradient(var(--book-sticky-bg) 0 0) top / 100% calc(100% - var(--map-corner)) no-repeat,
+      radial-gradient(circle at bottom right, transparent 15px, var(--book-sticky-bg) 16px) bottom left / var(--map-corner) var(--map-corner) no-repeat,
+      radial-gradient(circle at bottom left, transparent 15px, var(--book-sticky-bg) 16px) bottom right / var(--map-corner) var(--map-corner) no-repeat;
+  }
+}
+@media (max-width: 760px) {
+  .ot .ot-roadbook .book-nav::after {
+    content: ""; position: absolute; left: 0; bottom: 0; width: 20%; height: 3px;
+    background: linear-gradient(var(--ocean) 0 0) center / 22px 100% no-repeat;
+    transform: translateX(calc(var(--section) * 100%)); pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ot .ot-roadbook .book-nav::after { transition: transform .24s cubic-bezier(.2,.7,.25,1); }
+  .ot-roadbook > :is(.ot-weather-board,.ot-x-panel,.ot-over) { animation: read-in .2s ease-out; }
+  @keyframes read-in { from { opacity: .6; } }
 }
 .ot.ot-results .ot-roadbook .book-tools { background: var(--book-sticky-bg); }
 .ot.ot-results .ot-roadbook .book-nav button[aria-pressed=true] {
-  color: #235c82; background-color: #e9f4fb; border-color: #c9dfed; font-weight: 700;
-  box-shadow: 0 1px 3px #183d5912;
+  color: var(--ocean); font-weight: 700;
 }
 .ot.ot-results .ot-roadbook .book-nav button[aria-pressed=true]::after {
-  background: #669dc1;
+  background: var(--ocean);
 }
 .ot .ot-roadbook .ot-day-actions { justify-content: flex-end; }
 @media (min-width: 761px) {
@@ -90,7 +105,7 @@
     font-size: 14px; font-weight: 600;
   }
   .ot .ot-roadbook .book-nav button .anticon { font-size: 17px; }
-  .ot .ot-roadbook .book-nav button[aria-pressed=true]::after { display: none; }
+  .ot .ot-roadbook .book-nav button[aria-pressed=true]::after { bottom: -6px; }
   .ot .ot-roadbook :is(.ot-result-actions,.ot-map-actions,.book-tools) :is(.ot-lite,.ot-primary) {
     font-size: 13px; font-weight: 600; min-height: 38px; border-radius: 8px;
     color: var(--read-blue); border: 1px solid var(--read-line); background: #f4f9fd; box-shadow: none;
@@ -105,21 +120,19 @@
 /* 地图原有的吸顶位置以同一个手机栏高计算。 */
 @media (max-width: 760px) {
   .ot.ot-results .ot-roadbook {
-    --nav-h: 58px;
-    --tools-h: 58px;
+    --nav-h: 62px;
+    --tools-h: 64px;
   }
   .ot-roadbook .book-nav {
     grid-template-columns: repeat(5,minmax(0,1fr));
-    gap: 3px; padding: 4px; margin-block: 6px 12px;
+    gap: 0; padding: 0 0 5px; margin-block: 6px 16px;
   }
   .ot-roadbook .book-nav button {
     min-width: 0; min-height: 44px; gap: 4px; border: 1px solid transparent;
-    border-radius: 9px; font-size: 12px; line-height: 1.15; color: var(--read-muted);
+    border-radius: 9px; font-size: 13px; line-height: 1.15; color: var(--read-muted);
   }
-  .ot-roadbook .book-nav button .anticon { font-size: 17px; }
-  .ot-roadbook .book-nav button[aria-pressed=true] {
-    color: var(--read-blue); background: var(--read-tint); border-color: var(--read-line); font-weight: 700;
-  }
+  .ot-roadbook .book-nav button .anticon { font-size: 19px; }
+
   .ot .ot-roadbook :is(.book-tools h2,.ot-map-toolbar h2,.ot-x-panelhead h2,.ot-graph-page h2,.ot-forecast-head h3) {
     font-size: clamp(17px,4.6vw,20px); line-height: 1.3; letter-spacing: -.015em;
   }
@@ -133,18 +146,15 @@
   .ot .ot-roadbook :is(.ot-result-actions,.ot-map-actions,.book-tools,.ot-day-actions) :is(.ot-lite,.ot-primary):is(:hover,:focus-visible) {
     color: var(--read-blue); background: var(--read-tint); border-color: #9fc4dd;
   }
-  .ot .ot-roadbook .ot-map-toolbar .ot-daypills button {
-    min-width: 68px; min-height: 48px; padding: 4px 10px; gap: 0;
-    font-size: 13px; line-height: 1.35; border-radius: 9px;
-    color: var(--read-muted); background: #f5f8fb; border-color: #e2ebf1;
-  }
-  .ot .ot-roadbook .ot-map-toolbar .ot-daypills button[aria-pressed=true],
-  .ot .ot-roadbook .map-selection,
   .ot .ot-roadbook .ot-map-workspace .ot-map-station.is-active .ot-map-stop-index {
     color: var(--read-blue); background: var(--read-tint); border-color: var(--read-line);
   }
-  .ot .ot-roadbook .map-selection { border-block: 1px solid var(--read-line); font-size: 13px; }
-  .ot .ot-roadbook .map-selection button { color: var(--read-blue); background: #fff; border: 1px solid var(--read-line); }
+  .ot .ot-roadbook .map-selection {
+    background: white; color: var(--read-blue); font-size: 15px;
+    border: 0; border-bottom: 1px solid var(--read-line); padding: 0 8px 4px;
+  }
+  .ot .ot-roadbook .map-selection button { color: var(--read-blue); background: transparent; border: 0; }
+  .ot .ot-roadbook .map-selection button:active:not(:disabled) { background: var(--read-tint); }
   .ot .ot-roadbook .ot-map-workspace .ot-map-stop strong { font-size: 15px; }
   .ot .ot-roadbook .ot-map-workspace .ot-sketch-note {font-size:11px;bottom:6px;padding:4px 8px;pointer-events:none}
   .ot .ot-roadbook .ot-forecast-row[aria-pressed=true],
@@ -184,32 +194,76 @@
 .ot.ot-results .ot-roadbook .ot-export-trigger .anticon { font-size: 13px; }
 
 /* 缩小可见按钮，不缩小手机的点击区域。 */
-.ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-map-toolbar .ot-map-actions button,.ot-map-toolbar .ot-daypills button) {
+.ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-map-toolbar .ot-map-actions button) {
   position: relative; isolation: isolate;
   background: transparent; border: 0; box-shadow: none;
   min-height: 36px; height: auto;
   padding: 0 8px; gap: 5px; border-radius: 8px;
   color: #285b7d; font-size: 12px; line-height: 1.2; font-weight: 600;
 }
-.ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-map-toolbar .ot-daypills button)::before {
+.ot.ot-results .ot-roadbook :is(.book-picker,#overview-map)::before {
   content: ''; position: absolute; inset: 3px 0; z-index: -1;
   pointer-events: none; border-radius: 7px; border: 1px solid #d5e5ef; background: #f8fbfd;
 }
 .ot.ot-results .ot-roadbook #overview-map::before { background: #eef6fb; }
 .ot.ot-results .ot-roadbook .book-picker .anticon,
 .ot.ot-results .ot-roadbook #overview-map .anticon { font-size: 12px; }
-.ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button {
-  min-width: 56px; gap: 1px; align-content: center; padding: 0 7px;
-}
-.ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button small { font-size: 10px; line-height: 1.15; }
-.ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button[aria-pressed=true] {
-  background: transparent; color: #235c82; font-weight: 700;
-}
-.ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button[aria-pressed=true]::before {
-  background: #e8f3fa; border-color: #bad7e9;
-}
-.ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-map-toolbar .ot-daypills button):is(:hover,:focus-visible,:focus-within)::before {
+.ot.ot-results .ot-roadbook :is(.book-picker,#overview-map):is(:hover,:focus-visible,:focus-within)::before {
   background: #e9f4fa; border-color: #a1c6df;
+}
+@media (min-width: 761px) {
+  .ot-daypills .map-date-short { display: none; }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button {
+    position: relative; isolation: isolate;
+    background: transparent; border: 0; box-shadow: none;
+    min-width: 56px; min-height: 36px; height: auto; align-content: center;
+    padding: 0 8px; gap: 5px; border-radius: 8px;
+    color: #285b7d; font-size: 12px; line-height: 1.2; font-weight: 600;
+  }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button::before {
+    content: ''; position: absolute; inset: 3px 0; z-index: -1;
+    pointer-events: none; border-radius: 7px; border: 1px solid #d5e5ef; background: #f8fbfd;
+  }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button small { font-size: 10px; line-height: 1.15; }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button[aria-pressed=true] {
+    background: transparent; color: #235c82; font-weight: 700;
+  }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button[aria-pressed=true]::before {
+    background: #e8f3fa; border-color: #bad7e9;
+  }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-daypills button:is(:hover,:focus-visible,:focus-within)::before {
+    background: #e9f4fa; border-color: #a1c6df;
+  }
+}
+
+/* 手机端留出整行触控区，仅用短线标记选中日期。 */
+@media (max-width: 760px) {
+  .ot-daypills .map-date-long { display: none; }
+  .ot .ot-roadbook .ot-map-toolbar .ot-daypills {
+    width: auto; max-width: none; margin-inline: -12px; gap: 0;
+    justify-self: stretch; justify-content: safe center; background: transparent; padding: 0;
+  }
+  .ot .ot-roadbook .ot-map-toolbar .ot-daypills button {
+    position: relative; flex: 1 0 41px; min-width: 0; max-width: 112px;
+    min-height: 54px; padding: 4px 0 10px; gap: 3px; align-content: center;
+    border: 0; border-radius: 0; box-shadow: none; background: transparent;
+    color: #52697d; font-size: 14px; font-weight: 500; line-height: 1.2;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .ot .ot-roadbook .ot-map-toolbar .ot-daypills button small { font-size: 12px; }
+  .ot .ot-roadbook .ot-daypills:has(> :nth-child(6)) button {
+    font-size: clamp(12px,3.4vw,14px); word-spacing: -.2em;
+  }
+  .ot .ot-roadbook .ot-daypills:has(> :nth-child(6)) button small {
+    font-size: clamp(11px,3vw,12px); word-spacing: normal;
+  }
+  .ot .ot-roadbook .ot-map-toolbar .ot-daypills button[aria-pressed=true] {
+    color: var(--ocean); font-weight: 700; background: transparent;
+  }
+  .ot .ot-roadbook .ot-daypills button[aria-pressed=true]::after {
+    content: ''; position: absolute; bottom: 0; left: calc(50% - 12px);
+    width: 24px; height: 3px; border-radius: 3px; background: currentColor;
+  }
 }
 .ot.ot-results .ot-roadbook .ot-map-toolbar .ot-map-actions button {
   padding-inline: 4px; text-underline-offset: 3px;
@@ -224,11 +278,22 @@
   box-shadow: none; color: #215c86; font-size: 12px; font-weight: 600;
 }
 @media (max-width: 760px) {
-  .ot.ot-results .ot-roadbook { --tools-h: 52px; }
-  .ot.ot-results .ot-roadbook .book-tools { gap: 6px; }
-  .ot.ot-results .ot-roadbook .ot-map-toolbar { row-gap: 3px; padding-block: 5px 8px; }
+  .ot.ot-results .ot-roadbook .ot-back { min-height: 44px; font-size: 14px; }
+  .ot.ot-results .ot-roadbook[data-view=overview] .ot-result-title.ot-land-cover {
+    margin-block-end: 10px; border-radius: var(--trip-radius); padding-inline: 18px;
+    box-shadow: 0 4px 12px #193a521f;
+  }
+  .ot.ot-results .ot-roadbook[data-view=overview] h1 .ot-title-duration { font-size: .48em; }
+  .ot.ot-results .ot-roadbook .book-tools { gap: 8px; }
+  .ot.ot-results .ot-roadbook :is(.book-picker,#overview-map) {
+    font-size: 13px; padding-inline: clamp(7px,2.6vw,12px);
+  }
+  .ot.ot-results .ot-roadbook #overview-map::before { background: var(--trip-tint); border: 0; }
+  .ot.ot-results .ot-roadbook .ot-map-toolbar { row-gap: 0; padding-block: 5px 0; }
   .ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-map-toolbar .ot-map-actions button,.ot-map-toolbar .ot-daypills button,.ot-map-leg-actions .ot-map-leg-action) { min-height: 44px; }
-  .ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-map-toolbar .ot-daypills button)::before { inset-block: 6px; }
+  .ot.ot-results .ot-roadbook :is(.book-picker,#overview-map,.ot-export-trigger)::before {
+    inset-block: 3px; border-radius: 10px;
+  }
   .ot.ot-results .ot-roadbook .ot-map-leg-actions:has(.ot-map-leg-nav:only-child) {
     border-top: 0; margin-top: 0;
   }
@@ -243,6 +308,6 @@
 
 .ot .ot-roadbook .ot-weather-tip {
   display: grid; gap: 4px; margin-block: 6px 12px; padding: 10px 12px;
-  border: 1px solid #d5e7f3; border-radius: 9px; background: #eff7fc;
+  border: 0; border-radius: 12px; background: var(--trip-tint);
   color: #294e68; font-size: 13px; line-height: 1.6;
 }

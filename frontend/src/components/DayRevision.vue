@@ -143,10 +143,10 @@ function commit() {
 <style scoped>
 .spot-adjust { min-width: 0; margin: 0 0 6px; color: #244961; }
 .spot-adjust-actions,.spot-adjust-choices { display: flex; align-items: center; flex-wrap: wrap; column-gap: 5px; }
-.spot-adjust-actions { padding-inline: 6px; }
+.spot-adjust-actions { padding-inline: 0; }
 .spot-adjust-actions > button,.spot-adjust-choices > button,.spot-adjust-dismiss {
   appearance: none; border: 0; border-radius: 7px; background: none; color: #215b80;
-  min-height: 36px; padding: 0 8px; font-family: inherit; line-height: 1.25; font-size: 13px; font-weight: 600; cursor: pointer;
+  min-height: 36px; padding: 0 8px; font-family: inherit; line-height: 1.25; font-size: 13px; font-weight: 500; cursor: pointer;
 }
 .spot-adjust-actions > button:not(:disabled):is(:hover,:focus-visible),.spot-adjust-choices > button:not(:disabled):is(:hover,:focus-visible) { background: #e8f4fb; }
 .spot-adjust-actions > button:disabled { color: #687e8e; opacity: .62; cursor: default; }

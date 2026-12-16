@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { clubApi } from '@/services/club'
 
 const categories = {
@@ -10,6 +10,15 @@ type Expense = { id:string; date:string; category:Category; amount_cents:number;
 type Ledger = { items:Expense[]; total_cents:number }
 const props = defineProps<{ planId: string }>()
 const state=ref<Ledger>()
+const breakdown = computed(() => {
+  const ledger = state.value
+  if (!ledger || ledger.total_cents <= 0) return []
+  const totals = new Map<Category, number>()
+  for (const item of ledger.items) totals.set(item.category, (totals.get(item.category) ?? 0) + item.amount_cents)
+  return Array.from(totals, ([key, cents]) => ({
+    key, label: categories[key], percent: cents * 100 / ledger.total_cents,
+  })).sort((a,b) => b.percent - a.percent)
+})
 const loading=ref(false)
 const saving=ref(false)
 const open=ref(false)
@@ -93,7 +102,7 @@ onBeforeUnmount(()=>{requestVersion++})
 <template>
   <div class="trip-expenses">
     <p v-if="!planId" class="expense-note">请从历史行程打开这份路书，再记录消费。</p>
-    <p v-else-if="loading" class="expense-note" role="status">正在加载账单…</p>
+    <p v-else-if="loading" class="expense-note trip-loading" role="status">正在加载账单…</p>
     <div v-if="!open && error" role="alert" class="expense-error">{{ error }} <button v-if="!state" type="button" class="ot-link" @click="load">重试</button></div>
     <p v-if="notice" role="status" class="expense-note">{{ notice }}</p>
     <template v-if="state">
@@ -101,6 +110,16 @@ onBeforeUnmount(()=>{requestVersion++})
         <div><span>已记实际支出 · {{ state.items.length }} 笔</span><strong>¥{{ money(state.total_cents) }}</strong></div>
         <button v-if="!open" class="ot-primary" type="button" :disabled="saving" @click="begin()">记一笔</button>
       </div>
+      <section v-if="!open && breakdown.length" class="expense-chart" aria-label="分类支出占比">
+        <div class="expense-bar" aria-hidden="true">
+          <span v-for="part in breakdown" :key="part.key" :data-type="part.key" :style="{flexGrow:part.percent}" />
+        </div>
+        <ul>
+          <li v-for="part in breakdown" :key="part.key" :data-type="part.key">
+            {{ part.label }} {{ part.percent < 0.05 ? '<0.1' : Number(part.percent.toFixed(1)) }}%
+          </li>
+        </ul>
+      </section>
       <form v-if="open" class="expense-form" @submit.prevent="submit">
         <h3>{{ editing ? '编辑消费' : '新增消费' }}</h3>
         <fieldset :disabled="saving">
@@ -140,10 +159,10 @@ onBeforeUnmount(()=>{requestVersion++})
 </template>
 
 <style scoped>
-.expense-summary {display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;background:#edf6fb;border:1px solid #d4e7f3;border-radius:12px;padding:13px 16px}
+.expense-summary {display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding-block:4px 12px}
 .expense-summary > div {min-width:0}
 .expense-summary span {display:block;color:#426479;font-size:13px}
-.expense-summary strong {display:block;color:#163f5a;font-size:clamp(24px,6vw,34px);line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.expense-summary strong {display:block;color:#163f5a;font-size:clamp(28px,8vw,36px);line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .expense-form {margin-top:14px;border:1px solid #dbe8ef;border-radius:12px;padding:clamp(11px,2.2vw,17px);background:#f8fbfd}
 .expense-form h3 {margin:0 0 8px;color:#23445b}
 .expense-form fieldset {border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;min-inline-size:0}
@@ -152,9 +171,9 @@ onBeforeUnmount(()=>{requestVersion++})
 .expense-note-field {grid-column:1/-1}
 .expense-actions,.expense-row-actions {display:flex;justify-content:flex-end;align-items:center;gap:5px 12px;flex-wrap:wrap}
 .expense-actions {margin-top:10px}
-.expense-list {list-style:none;padding:0 13px;margin:14px 0 0;border:1px solid #dbe8ef;border-radius:12px;background:#fcfdfe}
+.expense-list {list-style:none;padding:0;margin:14px 0 0;border-top:1px solid var(--rule)}
 .expense-list li {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:8px 0}
-.expense-list li + li {border-top:1px dashed #dbe8ef}
+.expense-list li + li {border-top:1px solid var(--rule)}
 .expense-copy {min-width:0;overflow-wrap:anywhere;color:#17364e}
 .expense-copy span {display:block;color:#4c6779;font-size:12px}
 .expense-list li > strong {font-variant-numeric:tabular-nums;color:#123d5a}
@@ -168,9 +187,23 @@ onBeforeUnmount(()=>{requestVersion++})
 .expense-empty small {color:#4d6a7e}
 @media(max-width:600px){
  .expense-list li {grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
- .expense-row-actions {grid-column:1/-1}
+ .expense-row-actions {grid-column:1/-1;margin-top:-6px}
  .expense-form fieldset {grid-template-columns:repeat(2,minmax(0,1fr))}
  .expense-form label:first-child {grid-column:1/-1}
  .expense-actions button,.expense-row-actions button,.expense-summary button {min-height:44px}
 }
+.expense-chart {font-size:13px; color:var(--trip-copy); font-variant-numeric:tabular-nums}
+.expense-chart [data-type] {--category:#77889d}
+.expense-chart [data-type=lodging] {--category:#176ba1}
+.expense-chart [data-type=food] {--category:#d98848}
+.expense-chart [data-type=transport] {--category:#469b90}
+.expense-chart [data-type=tickets] {--category:#8a79ac}
+.expense-chart [data-type=shopping] {--category:#bb6680}
+.expense-bar {display:flex;gap:2px;height:8px;border-radius:5px;overflow:hidden}
+.expense-bar span,.expense-chart li::before {background:var(--category)}
+.expense-chart ul {display:flex;flex-wrap:wrap;gap:6px 16px;padding:0;margin:12px 0}
+.expense-chart li {display:flex;align-items:center;gap:6px}
+.expense-chart li::before {content:'';width:8px;height:8px;border-radius:50%}
+@media(max-width:520px){.expense-chart ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.expense-summary .ot-primary {background:var(--ocean);border:0;border-radius:12px;box-shadow:none;min-height:44px}
 </style>

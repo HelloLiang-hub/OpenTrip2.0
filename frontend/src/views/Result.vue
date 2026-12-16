@@ -123,8 +123,13 @@
             </div>
             <header class="ot-map-toolbar">
               <h2 id="ot-map-title" tabindex="-1">景点地图</h2>
-              <div class="ot-daypills" aria-label="地图日期">
-                <button v-for="(day, i) in tripPlan.days" :key="i" type="button" :aria-pressed="dayIndex===i" @click="changeDay(i)">第 {{ i+1 }} 天 <small>{{ dateShort(day.date,true) }}</small></button>
+              <div class="ot-daypills" role="group" aria-label="地图日期">
+                <button v-for="(day, i) in tripPlan.days" :key="i" type="button" :aria-pressed="dayIndex===i"
+                  :aria-label="`第 ${i+1} 天，${dateShort(day.date,true)}`" @click="changeDay(i)">
+                  第 {{ i+1 }} 天
+                  <small class="map-date-long">{{ dateShort(day.date,true) }}</small>
+                  <small class="map-date-short">{{ dateShort(day.date,'numeric') }}</small>
+                </button>
               </div>
               <div class="ot-map-actions">
                 <button v-if="mapStatus" type="button" class="ot-link" :disabled="mapRefreshing || mapRechecking" @click="refreshMap">刷新底图</button>
@@ -270,7 +275,7 @@
             <div v-if="weatherList.length" class="ot-forecast-rows" aria-label="选择日期查看天气">
               <button v-for="(weather,i) in weatherList" :key="weather.city+weather.date+i" class="ot-forecast-row" type="button" :aria-pressed="activeWeatherIndex===i" @click="activeWeatherIndex=i">
                 <span class="ot-forecast-date"><b>{{ dateShort(weather.date) }}</b><small>{{ weather.city || tripPlan.city }}</small></span>
-                <span class="ot-forecast-condition"><i aria-hidden="true">{{ weatherSymbol(weather.day_weather) }}</i>{{ weather.day_weather || '未提供' }}</span>
+                <span class="ot-forecast-condition"><TravelIcon v-if="weather.day_weather" :kind="weatherSymbol(weather.day_weather)" />{{ weather.day_weather || '未提供' }}</span>
                 <span class="ot-forecast-range"><b>{{ formatWeatherTemp(weather.night_temp) }}</b><i aria-hidden="true"><span v-if="temperatureRange(weather)" :style="temperatureRange(weather)"></span></i><b>{{ formatWeatherTemp(weather.day_temp) }}</b></span>
               </button>
             </div>
@@ -311,6 +316,7 @@
 </template>
 
 <script setup lang="ts">
+import TravelIcon from '@/components/TravelIcon.vue'
 import { ReadOutlined, EnvironmentOutlined, CloudOutlined, CheckSquareOutlined, WalletOutlined, DownloadOutlined, LeftOutlined, ArrowRightOutlined, DownOutlined } from '@ant-design/icons-vue'
 import { computed, defineAsyncComponent, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -382,11 +388,12 @@ const mapIssueText = (issue?: MapIssue | null) => issue ? ({
 const stopCount = computed(() => tripPlan.value?.days.reduce((total, day) => total + day.attractions.length, 0) ?? 0)
 const activeDay = computed(() => tripPlan.value?.days[dayIndex.value])
 const dayCountText = computed(() => ({1:'一日',2:'两日',3:'三日',4:'四日',5:'五日'}[tripPlan.value?.days.length || 0] || `${tripPlan.value?.days.length || 0} 日`))
-const dateShort = (date: string, compact = false) => {
+const dateShort = (date: string, compact: boolean | 'numeric' = false) => {
   const [, month, day] = String(date).match(/^\d{4}-(\d{2})-(\d{2})$/) || []
+  if (month && day && compact === 'numeric') return `${+month}/${+day}`
   return month && day ? (compact ? `${+month}月${+day}日` : +month+' 月 '+ +day+' 日') : date
 }
-const weatherSymbol = (s: string) => /雨/.test(s) ? '☂' : /晴/.test(s) ? '☀' : /雪/.test(s) ? '❄' : '☁'
+const weatherSymbol = (s: string) => /雪/.test(s) ? 'snow' : /雨/.test(s) ? 'rain' : /^晴$/.test(s) ? 'sun' : 'cloud'
 const bookingReminder = computed(() => {
   for (const [index, day] of (tripPlan.value?.days || []).entries()) {
     const spot = day.attractions.find(x => x.reservation_required)

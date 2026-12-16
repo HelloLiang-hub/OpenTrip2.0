@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TravelIcon from '@/components/TravelIcon.vue'
 import { computed, ref, useId, watch } from 'vue'
 import type { RouteLeg } from '@/types'
 import { routeModeText, taxiEstimateText } from '@/content/routeModeText'
@@ -34,10 +35,10 @@ const minutes = (seconds: number) => Math.ceil(seconds / 60)
       <strong>{{ from }} <span aria-hidden="true">→</span><span class="ot-map-sr"> 至 </span> {{ to }}</strong>
     </div>
     <div v-if="isVerified && leg" class="ot-map-hop-meta">
-      <span class="ot-map-hop-mode" :class="{ 'is-fallback': leg.requested_mode === 'transit' && leg.mode === 'driving' }">{{ routeModeText(leg) }}</span>
+      <span class="ot-map-hop-mode" :class="{ 'is-fallback': leg.requested_mode === 'transit' && leg.mode === 'driving' }"><TravelIcon :kind="leg.mode" /> {{ routeModeText(leg) }}</span>
       <span v-if="leg.duration_s != null">· {{ minutes(leg.duration_s) }} 分钟</span>
       <span v-if="leg.distance_m != null">· {{ (leg.distance_m / 1000).toFixed(1) }} 公里</span>
-      <span v-if="taxiEstimateText(leg)" title="高德估算，非实时下单价">· {{ taxiEstimateText(leg) }}</span>
+      <span class="trip-fare" v-if="taxiEstimateText(leg)" title="高德估算，非实时下单价">· {{ taxiEstimateText(leg) }}</span>
     </div>
     <span v-else class="ot-map-hop-empty">{{ issue || '路线未核验' }}</span>
     <p v-if="selected && routeLineup" class="ot-map-lineup">{{ routeLineup }}</p>

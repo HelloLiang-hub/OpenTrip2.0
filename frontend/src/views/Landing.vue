@@ -93,11 +93,7 @@
                   <label v-for="option in transportOptions" :key="option.value" class="ot-option">
                     <input v-model="formData.transportation" type="radio" name="transportation" :value="option.value">
                     <span>
-                      <svg class="travel-mode" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path v-if="option.value === '公共交通'" d="M5 14V6Q5 3 8 3H16Q19 3 19 6V14Q19 17 16 17H8Q5 17 5 14ZM5 11H19M12 4V11M8 14H8.2M16 14H15.8M9 17L5 21M15 17L19 21M8 19H16"/>
-                        <path v-else-if="option.value === '驾车'" d="M3 17V12L6 6Q6.5 5 8 5H16Q17.5 5 18 6L21 12V17ZM4 11H20M6 14H8M16 14H18M5 17V19M19 17V19M3 9H4M20 9H21"/>
-                        <path v-else d="M15 4A1.6 1.6 0 1 1 11.8 4A1.6 1.6 0 1 1 15 4ZM5 13L7 9L12 7L16 12L20 13M12 7L10 14L15 17L17 22M10 14L8 19L4 21"/>
-                      </svg>
+                      <TravelIcon class="travel-mode" :kind="option.value === '公共交通' ? 'transit' : option.value === '驾车' ? 'driving' : 'walking'" />
                       {{ option.label }}
                       <CheckCircleFilled v-if="formData.transportation === option.value" class="choice-check" />
                     </span>
@@ -148,6 +144,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import TravelIcon from '@/components/TravelIcon.vue'
 import { EnvironmentOutlined, SlidersOutlined, HistoryOutlined, ArrowRightOutlined, DownOutlined, CheckCircleFilled, PlusOutlined, MinusOutlined, CalendarOutlined, RightOutlined } from '@ant-design/icons-vue'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'

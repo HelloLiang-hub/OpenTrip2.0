@@ -144,7 +144,7 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
         <p v-if="error" role="alert" class="club-error">{{ error }}</p><p v-if="message" role="status">{{ message }}</p>
         <template v-if="tab==='invites'">
           <h2>邀请码</h2>
-          <form class="club-form" @submit.prevent="make">
+          <form class="club-form invite-form" @submit.prevent="make">
             <label>备注<input v-model="invite.label" maxlength="80" placeholder="例如：家庭试用"></label>
             <label>有效小时数<input v-model.number="invite.hours" type="number" min="1" max="720" required></label>
             <label>可用次数<input v-model.number="invite.max_uses" type="number" min="1" max="20" required></label>
@@ -168,7 +168,7 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
               <div class="invite-row-data">
                 <div class="invite-row-title"><b>{{ i.label || '未命名邀请码' }}</b><span class="invite-state" :class="{'invite-active':inviteState(i)==='可使用'}">{{ inviteState(i) }}</span></div>
                 <small>编号 {{ shortInviteId(i.id) }} · 已用 {{ i.uses }}/{{ i.max_uses }} 次</small>
-                <small>创建于 {{ stamp(i.created) }} · {{ stamp(i.expires) }} 到期</small>
+                <small class="invite-times">创建于 {{ stamp(i.created) }}<span> · </span><span>{{ stamp(i.expires) }} 到期</span></small>
                 <small v-if="i.used_by.length">已领取：{{ i.used_by.map(u=>u.username).join('、') }}</small>
                 <div v-if="i.code" class="invite-copy invite-inline-code">
                   <input :value="i.code" :aria-label="'邀请码 '+shortInviteId(i.id)" readonly @focus="($event.target as HTMLInputElement).select()">
@@ -186,7 +186,7 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
           <h2>账号与额度</h2>
           <ul class="club-list"><li v-for="u in users" :key="u.id">
             <div><b>{{ u.username }}</b><small>{{ u.role==='admin'?'管理员':'普通用户' }} · {{ u.active?'启用':'已停用' }} · 今天已用 {{ u.used }} 次</small></div>
-            <form class="club-inline" @submit.prevent="patch(u,{quota:u.quota})">
+            <form class="club-inline quota-form" @submit.prevent="patch(u,{quota:u.quota})">
               <label :aria-label="u.username+'每日生成额度'">每日次数<input v-model.number="u.quota" type="number" min="0" max="100" required></label>
               <button class="club-link" type="submit" :disabled="busy">保存额度</button>
               <button v-if="u.role!=='admin'" class="club-link" type="button" :disabled="busy" @click="patch(u,{active:!u.active})">{{ u.active?'停用':'恢复' }}</button>
@@ -328,4 +328,65 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
 .invite-state{border-radius:12px;padding:2px 7px;background:#eaf0f4;color:#476173;font-size:11px;white-space:nowrap}
 .invite-active{background:#def4ea;color:#1d5b48}
 @media(max-width:440px){.invite-records header{align-items:flex-start}.invite-copy button{padding-inline:8px}}
+@media (max-width: 690px) {
+  .club-admin {margin: 16px auto 48px; padding-inline: 14px; font-variant-numeric: tabular-nums}
+  .club-adminhead {display: flex; align-items: center; justify-content: space-between; padding-inline: 4px}
+  .club-adminhead h1 {margin: 0; font-size: 25px; line-height: 1.4}
+  .club-adminhead .club-kicker {order: 1; margin: 0; font-size: 11px; letter-spacing: .06em}
+  .club-tabs {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px;
+    padding: 4px; background: #e9eff3; border-radius: 14px; margin: 14px 0;
+  }
+  .club-admin button {min-height: 44px; padding-inline: 10px; border-radius: 10px; font-size: 14px}
+  .club-tabs button {border: 0; background: transparent; color: #466178; font-weight: 500; padding-inline: 2px}
+  .club-tabs button[aria-pressed=true] {
+    background: white; color: var(--ocean); font-weight: 700; box-shadow: 0 2px 5px #20456514;
+  }
+  .club-admin button:active:not(:disabled) {opacity: .76}
+  .club-sheet {padding: clamp(14px,4vw,20px); border: 0; background: white; box-shadow: 0 3px 14px #183e5c0d}
+  .club-sheet h2 {font-size: 19px; margin-bottom: 16px}
+  .club-sheet h3 {font-size: 17px}
+  .club-sheet :is(b,small,.club-note) {overflow-wrap: anywhere}
+  .club-sheet :is(small,.club-note) {font-size: 13px; line-height: 1.6}
+  .club-sheet :is(input,select) {
+    height: 44px; border-color: #c7d8e4; background: #f8fbfd;
+    border-radius: 10px; font-weight: 400; padding-inline: 9px;
+  }
+  .club-sheet input::placeholder {color: #536e84}
+  .club-sheet .club-primary {background: var(--ocean); border: 0; font-size: 15px}
+  .club-form {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 10px}
+  .invite-form > :is(label:first-child,button) {grid-column: 1/-1}
+  .invite-records {margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 12px}
+  .invite-records header {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0}
+  .invite-records header > div {display: contents}
+  .invite-records header .club-note {grid-area: 2/1/3/-1; margin: 0}
+  .invite-records header button {padding-inline: 6px; white-space: nowrap}
+  .club-list {margin: 4px 0 0}
+  .club-sheet .club-list > li {display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 16px 0}
+  .club-list > li:last-child {border-bottom: 0; padding-bottom: 0}
+  .club-list b {font-size: 16px; line-height: 1.6}
+  .club-list small {margin-top: 3px}
+  .invite-row-title {justify-content: space-between}
+  .invite-times span:first-child {display: none}
+  .invite-times span:last-child {display: block}
+  .invite-state {font-size: 12px; padding-inline: 9px}
+  .invite-copy {margin-top: 10px}
+  .invite-copy .club-link,.quota-form button[type=submit],.club-trip-actions button {
+    background: #eaf4fb; color: #135e91; font-weight: 600;
+  }
+  .invite-records li > button {justify-self: end; color: #994339}
+  .quota-form {display: grid; grid-template-columns: minmax(0,1fr) auto 54px; gap: 6px}
+  .quota-form label {grid-template-columns: auto minmax(0,72px); max-width: none; align-items: center; justify-content: start; font-size: 13px}
+  .quota-form input {text-align: center; padding-inline: 2px}
+  .quota-form button {padding-inline: 6px}
+  .club-trip-actions {justify-content: start; gap: 8px}
+  .club-trip-actions button {flex: 1; padding-inline: 4px}
+  .club-meter-table thead th {white-space: nowrap}
+  .club-settings {gap: 16px; margin-bottom: 0}
+}
+@media (max-width: 370px) {
+  .club-form:not(.invite-form) {grid-template-columns: minmax(0,1fr)}
+  .quota-form label {grid-template-columns: 1fr; gap: 3px}
+  .quota-form {align-items: end}
+}
 </style>

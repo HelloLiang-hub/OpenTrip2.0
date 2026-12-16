@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TravelIcon from '@/components/TravelIcon.vue'
 import type { Attraction, DayPlan, Hotel } from '@/types'
 import { computed, reactive, watch } from 'vue'
 import MeituanBookingLink from '@/components/MeituanBookingLink.vue'
@@ -79,8 +80,8 @@ const galleries = computed(() => props.day.attractions.map((spot,index) =>
   <p v-if="day.custom_anchors && (day.start_anchor || day.end_anchor)" class="ot-stay">起点 · <b>{{ day.start_anchor?.name || day.attractions[0]?.name || '未设置' }}</b>　终点 · <b>{{ day.end_anchor?.name || day.attractions[day.attractions.length - 1]?.name || '未设置' }}</b></p>
   <div v-if="morningLeg" class="ot-x-transfer ot-morning-leg">
     <div><strong>{{ morningLeg.origin }} → {{ morningLeg.destination }}</strong>
-      <span>{{ routeModeText(morningLeg) }} · {{ morningLeg.status === 'verified' && morningLeg.duration_s != null ? '约 ' + minutes(morningLeg.duration_s) + ' 分钟' : '暂无已核验路线' }}</span>
-      <span v-if="taxiEstimateText(morningLeg)" title="高德估算，非实时下单价">{{ taxiEstimateText(morningLeg) }}</span>
+      <span><TravelIcon :kind="morningLeg.mode" /> {{ routeModeText(morningLeg) }} · {{ morningLeg.status === 'verified' && morningLeg.duration_s != null ? '约 ' + minutes(morningLeg.duration_s) + ' 分钟' : '暂无已核验路线' }}</span>
+      <span class="trip-fare" v-if="taxiEstimateText(morningLeg)" title="高德估算，非实时下单价">{{ taxiEstimateText(morningLeg) }}</span>
       <span v-if="morningLeg.schedule_conflict" class="ot-leg-caution">时间偏紧</span></div>
     <button type="button" class="ot-link ot-map-jump" :id="mapLinkPrefix && mapLinkPrefix+'-departure'" @click="emit('map', 0, $event)">查看路线</button>
   </div>
@@ -116,8 +117,8 @@ const galleries = computed(() => props.day.attractions.map((spot,index) =>
         </section>
         <div v-for="leg in outboundLegs[index] ? [outboundLegs[index]!] : []" :key="index" class="ot-x-transfer">
           <div><strong>{{ leg.origin }} → {{ leg.destination }}</strong>
-            <span>{{ routeModeText(leg) }} · {{ leg.status === 'verified' && leg.duration_s != null ? '约 ' + minutes(leg.duration_s) + ' 分钟' : '暂无已核验路线' }}</span>
-            <span v-if="taxiEstimateText(leg)" title="高德估算，非实时下单价">{{ taxiEstimateText(leg) }}</span>
+            <span><TravelIcon :kind="leg.mode" /> {{ routeModeText(leg) }} · {{ leg.status === 'verified' && leg.duration_s != null ? '约 ' + minutes(leg.duration_s) + ' 分钟' : '暂无已核验路线' }}</span>
+            <span class="trip-fare" v-if="taxiEstimateText(leg)" title="高德估算，非实时下单价">{{ taxiEstimateText(leg) }}</span>
             <span v-if="leg.schedule_conflict" class="ot-leg-caution">时间偏紧</span></div>
           <button type="button" class="ot-link ot-map-jump" :id="mapLinkPrefix && mapLinkPrefix+'-leg-'+index"
             @click="emit('map', index+1 < day.attractions.length ? index+1 : 'end', $event)">查看路线</button>

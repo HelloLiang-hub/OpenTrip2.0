@@ -143,5 +143,27 @@ onMounted(refresh)
 .usage-bars li{display:grid;grid-template-columns:45px minmax(0,1fr) 64px;align-items:center;gap:10px;font-size:.82rem}
 .usage-track{height:7px;background:#e9f1f7;border-radius:6px;overflow:hidden}.usage-track i{height:100%;display:block;background:#619dcc}
 .usage-error{color:#a32e2c}.usage-empty{font-size:.88rem;color:#4a677e}
-@media(max-width:690px){.usage-filter,.usage-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width: 690px) {
+  .usage-head {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px}
+  .usage-head > div:first-child {display: contents}
+  .usage-head h2 {font-size: 19px; margin: 0}
+  .usage-head p {grid-area: 2/1/3/-1; font-size: 13px}
+  .usage-filter {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 8px}
+  .usage-filter :is(input,select),.usage-actions button,.usage-period button {
+    min-height: 44px; border-radius: 10px; padding-inline: 6px; font-weight: 400;
+  }
+  .usage-actions,.usage-period {flex-wrap: nowrap}
+  .usage-actions button {flex: 1; white-space: nowrap}
+  .usage-period button {padding-inline: 12px; border: 0; font-size: 14px}
+  .usage-period button[aria-pressed=true],.usage-actions .usage-primary {background: var(--ocean)}
+  .usage-summary {grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; background: #eff6fb; border-radius: 12px; padding: 12px}
+  .usage-summary div {background: none; border: 0; padding: 0; min-width: 0}
+  .usage-summary div:last-child {grid-column: 1/-1; border-top: 1px solid #d6e5ee; border-radius: 0; margin-top: 12px; padding-top: 10px}
+  .usage-summary strong {font-size: 17px}
+  .usage-scroll thead th {white-space: nowrap}
+  .usage-scroll th:first-child {position: sticky; left: 0; background: #f3f8fc; min-width: 100px; max-width: 120px; overflow-wrap: anywhere}
+}
+@media (max-width: 370px) {
+  .usage-filter {grid-template-columns: minmax(0,1fr)}
+}
 </style>
