@@ -60,8 +60,8 @@ onMounted(refresh)
     </div>
   </header>
   <form class="usage-filter" @submit.prevent="refresh">
-    <label v-if="period==='day'">日期<input v-model="day" type="date" required :disabled="busy" @change="service=''"></label>
-    <label v-else>月份<input v-model="month" type="month" required placeholder="YYYY-MM" :disabled="busy" @change="service=''"></label>
+    <label v-if="period==='day'" class="usage-date">日期<input v-model="day" type="date" required :disabled="busy" @change="service=''"></label>
+    <label v-else class="usage-date">月份<input v-model="month" type="month" required placeholder="YYYY-MM" :disabled="busy" @change="service=''"></label>
     <label>服务商
       <select v-model="provider" :disabled="busy" @change="service='';refresh()">
         <option value="">全部服务商</option>
@@ -130,8 +130,8 @@ onMounted(refresh)
 .usage-period button,.usage-actions button{font:inherit;min-height:38px;padding:6px 12px;border:1px solid #c5d9eb;border-radius:8px;background:#f7fbff;color:#20496a;cursor:pointer}
 .usage-period button[aria-pressed=true],.usage-actions .usage-primary{background:#225c91;color:#fff;border-color:#225c91}
 .usage-filter{display:grid;grid-template-columns:minmax(120px,1fr) repeat(2,minmax(125px,1fr)) auto;gap:8px;margin:0 0 14px;align-items:end}
-.usage-filter label{display:grid;gap:5px;min-width:0;font-size:.84rem;font-weight:600}
-.usage-filter input,.usage-filter select{font:inherit;font-size:1rem;box-sizing:border-box;width:100%;min-width:0;min-height:38px;padding:5px 8px;border:1px solid #c5d9eb;border-radius:8px;background:#fbfdff;color:inherit}
+.usage-filter label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;font-size:.84rem;font-weight:600}
+.usage-filter input,.usage-filter select{font:inherit;font-size:1rem;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:38px;padding:5px 8px;border:1px solid #c5d9eb;border-radius:8px;background:#fbfdff;color:inherit}
 .usage-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 18px}
 .usage-summary div{display:grid;gap:6px;padding:11px;border-radius:10px;border:1px solid #dce8f1;background:#f0f7fc}
 .usage-summary span{font-size:.78rem;color:#3d617d}.usage-summary strong{font-size:1.14rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -152,6 +152,10 @@ onMounted(refresh)
   .usage-filter :is(input,select),.usage-actions button,.usage-period button {
     min-height: 44px; border-radius: 10px; padding-inline: 6px; font-weight: 400;
   }
+  /* 手机原生日期控件会按内容撑宽，单独一行，避免遮住服务商。 */
+  .usage-date,.usage-actions {grid-column: 1/-1; min-width: 0}
+  .usage-date input {display: block; text-align: start}
+  .usage-date input::-webkit-date-and-time-value {min-width: 0; margin: 0; text-align: start}
   .usage-actions,.usage-period {flex-wrap: nowrap}
   .usage-actions button {flex: 1; white-space: nowrap}
   .usage-period button {padding-inline: 12px; border: 0; font-size: 14px}

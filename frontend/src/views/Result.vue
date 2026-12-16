@@ -10,7 +10,7 @@
             <RoadbookCover />
             <div class="ot-cover-identity">
               <span>{{ tripPlan.start_date?.slice(0,4) }} · 旅行路书</span>
-              <span class="ot-land-caption">生成风景 · 非实景</span>
+              <span class="ot-land-caption">风景示意</span>
             </div>
           </template>
           <div>
@@ -256,7 +256,7 @@
               </p>
               <p>风向：{{ selectedWeather.wind_direction || '未提供' }}<template v-if="selectedWeather.wind_power"> · 风力 {{ selectedWeather.wind_power }}</template></p>
             </div>
-            <small class="ot-weather-art-note">雪山主题 · 生成风景</small>
+            <small class="ot-weather-art-note">雪山主题</small>
             <div class="ot-forecast-temp"><strong>{{ formatWeatherTemp(selectedWeather.day_temp) }}</strong><span>最低 {{ formatWeatherTemp(selectedWeather.night_temp) }}</span></div>
           </header>
           <header v-else class="ot-forecast-mast"><div><p>{{ tripPlan.city }} · 天气</p><h2 id="ot-weather-title">暂无可用天气</h2></div></header>

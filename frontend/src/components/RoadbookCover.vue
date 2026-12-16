@@ -2,9 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 const frames = [
-  { src:'/art/landscape-ice-ocean.webp', phone:'/art/roadbook-cover-coast-phone.webp' },
-  { src:'/art/roadbook-mist.webp', phone:'/art/roadbook-cover-meadow-phone.webp' },
   { src:'/art/roadbook-reflection.webp', phone:'/art/roadbook-cover-alpine-phone.webp' },
+  { src:'/art/roadbook-mist.webp', phone:'/art/roadbook-cover-meadow-phone.webp' },
+  { src:'/art/roadbook-river-valley.webp', phone:'/art/roadbook-river-valley-mobile.webp' },
 ] as const
 const phoneQuery = '(max-width: 690px)'
 const phone = ref(false)

@@ -4,7 +4,7 @@
     <OpenTripHeader />
     <main class="journey">
       <div class="journey-banner" data-enter>
-        <img srcset="/art/lake-express-mobile.jpg 880w, /art/lake-express.jpg 1774w" sizes="100vw" src="/art/lake-express.jpg" fetchpriority="high" width="1774" height="887" alt="雪山湖畔的红色列车，AI 生成风景">
+        <img srcset="/art/lake-express-mobile.jpg 880w, /art/lake-express.jpg 1774w" sizes="100vw" src="/art/lake-express.jpg" fetchpriority="high" width="1774" height="887" alt="雪山湖畔的红色列车">
         <div class="journey-copy wrap">
           <span>OpenTrip 旅行路书</span>
           <h1>下一站，去哪儿？</h1>

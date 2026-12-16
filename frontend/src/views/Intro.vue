@@ -121,7 +121,7 @@ onUnmounted(() => {
               </svg>
             </button>
           </div>
-          <small>生成风景 · 非实景</small>
+          <small>风景示意</small>
         </div>
       </section>
       <section id="day-example" class="ot-intro-demo" aria-labelledby="intro-demo-heading">

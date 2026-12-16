@@ -26,7 +26,7 @@ const stops = [
     </ol>
 
     <footer class="story-finish">
-      <small>示例行程 · 生成风景，非实景</small>
+      <small>示例行程 · 风景示意</small>
       <RouterLink class="ot-start ot-start-secondary" :to="{ name: 'Landing' }">
         规划我的旅行 <span aria-hidden="true">↗</span>
       </RouterLink>

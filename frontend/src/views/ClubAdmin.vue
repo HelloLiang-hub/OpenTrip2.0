@@ -86,6 +86,9 @@ async function load(){
   else if(tab.value==='trips'){
     const response=await clubApi<{items:Trip[];more:boolean}>('/admin/trips?'+new URLSearchParams({...filters.value,page:String(page.value)}))
     trips.value=response.items;more.value=response.more
+    // 过滤或翻页后，避免把旧结果显示在另一条行程下。
+    if (!response.items.some(r=>r.id===usageTrip.value?.id)) { usage.value=null;usageTrip.value=null }
+    if (!response.items.some(r=>r.id===selected.value?.id)) { plan.value=null;selected.value=null }
   }else if(tab.value==='settings'){
     const response=await clubApi<{data:Record<string,string>}>('/settings')
     settings.value=response.data;draft.value={}
@@ -113,17 +116,27 @@ function revoke(i:Invite){return run(async()=>{
   await load()
 })}
 function patch(u:User,payload:{active?:boolean;quota?:number}){return run(async()=>{await clubApi('/admin/users/'+u.id,'PATCH',payload);await load();message.value='已保存。'})}
-function openUsage(row:Trip){return run(async()=>{
+function closeUsage(row:Trip){
   usage.value=null;usageTrip.value=null
-  usage.value=await clubApi<TripUsage>('/admin/trips/'+row.id+'/usage')
-  usageTrip.value=row
+  document.getElementById('trip-usage-toggle-'+row.id)?.focus({preventScroll:true})
+}
+function closeTrip(row:Trip){
+  plan.value=null;selected.value=null
+  document.getElementById('trip-body-toggle-'+row.id)?.focus({preventScroll:true})
+}
+function toggleUsage(row:Trip){return usageTrip.value?.id===row.id ? closeUsage(row) : openUsage(row)}
+function toggleTrip(row:Trip){return selected.value?.id===row.id ? closeTrip(row) : openTrip(row)}
+function openUsage(row:Trip){return run(async()=>{
+  const data=await clubApi<TripUsage>('/admin/trips/'+row.id+'/usage')
+  usage.value=data;usageTrip.value=row
   await nextTick()
-  document.getElementById('club-trip-usage')?.focus()
+  document.getElementById('trip-usage-'+row.id)?.focus({preventScroll:true})
 })}
 function openTrip(row:Trip){return run(async()=>{
-  selected.value=null;plan.value=null
   const data=await clubApi<{plan:TripPlan}>('/admin/trips/'+row.id)
   selected.value=row;plan.value=data.plan
+  await nextTick()
+  document.getElementById('trip-body-'+row.id)?.focus({preventScroll:true})
 })}
 function save(){return run(async()=>{
   const updates=Object.fromEntries(fields.filter(f=>draft.value[f.key]?.trim()).map(f=>[f.key,draft.value[f.key]!.trim()]))
@@ -201,74 +214,74 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
             <label>状态<select v-model="filters.status"><option value="">全部状态</option><option value="completed">已完成</option><option value="processing">生成中</option><option value="failed">未完成</option></select></label>
             <button type="submit" class="club-primary" :disabled="busy">筛选</button>
           </form>
-          <ul class="club-list"><li v-for="r in trips" :key="r.id">
+          <ul class="club-list club-trip-list"><li v-for="r in trips" :key="r.id">
             <div><b>{{ r.city }}</b><small>{{ r.username }} · {{ r.start_date }} 至 {{ r.end_date }} · {{ state(r.status) }}</small></div>
             <div class="club-inline club-trip-actions">
-              <button type="button" class="club-link" :disabled="busy" @click="openUsage(r)">调用明细</button>
-              <button v-if="r.status==='completed'" type="button" class="club-link" :disabled="busy" @click="openTrip(r)">只读查看正文</button>
+              <button type="button" class="club-link" :id="'trip-usage-toggle-'+r.id" :aria-expanded="usageTrip?.id===r.id" :disabled="busy" @click="toggleUsage(r)">调用明细</button>
+              <button v-if="r.status==='completed'" type="button" class="club-link" :id="'trip-body-toggle-'+r.id" :aria-expanded="selected?.id===r.id" :disabled="busy" @click="toggleTrip(r)">只读查看正文</button>
             </div>
+            <article v-if="usage && usageTrip && usageTrip.id===r.id" :id="'trip-usage-'+r.id" class="club-trip club-meter" tabindex="-1" aria-label="规划调用明细">
+              <div class="club-inline"><h3>{{ usageTrip.city }} · 调用明细</h3><button type="button" class="club-link" @click="closeUsage(r)">关闭明细</button></div>
+              <p class="club-note">{{ usageTrip.username }} · {{ state(usage.status) }}</p>
+              <p v-if="!usage.tracked">这次是历史规划，未记录调用量。</p>
+              <template v-else>
+                <div class="club-meter-summary">
+                  <span v-for="(title,provider) in providerTitles" :key="provider">{{ title }} <b>{{ totalCalls(provider) }}</b> 次</span>
+                </div>
+                <p v-if="!usage.services.length" class="club-note">暂未发出外部请求。</p>
+                <div v-else class="club-meter-scroll">
+                  <table class="club-meter-table">
+                    <thead><tr><th scope="col">厂商</th><th scope="col">服务</th><th scope="col">发起</th><th scope="col">成功响应</th><th scope="col">已报告 Token（输入 / 输出）</th><th scope="col">失败原因</th></tr></thead>
+                    <tbody><tr v-for="item in usage.services" :key="item.provider+'-'+item.service">
+                      <td>{{ providerTitles[item.provider] || item.provider }}</td>
+                      <th scope="row">{{ item.provider==='model' ? item.service : (serviceTitles[item.service] || item.service) }}</th>
+                      <td>{{ item.attempts }}</td><td>{{ item.ok }}</td>
+                      <td v-if="item.provider==='model'">{{ item.usage_samples ? item.input_tokens.toLocaleString()+' / '+item.output_tokens.toLocaleString()+'（'+item.usage_samples+' 次）' : '供应商未返回' }}</td><td v-else>—</td>
+                      <td class="club-meter-failures">
+                        <ul v-if="item.failures?.length">
+                          <li v-for="failure in item.failures" :key="failure.code">{{ failureLabel(failure.code) }} × {{ failure.count }}</li>
+                        </ul>
+                        <small v-if="unlogged(item)">{{ unlogged(item) }} 次尚无原因记录</small>
+                        <span v-else-if="!item.failures?.length">—</span>
+                      </td>
+                    </tr></tbody>
+                  </table>
+                </div>
+                <section v-if="usage.agent_events?.length" class="club-agent-trace" aria-label="Agent 执行记录">
+                  <h4>Agent 执行记录</h4>
+                  <p class="club-note">工具 {{ usage.agent_events.filter(e=>e.phase==='tool').length }} 次 · 缓存命中 {{ usage.agent_events.filter(e=>e.outcome==='hit').length }} 次 · 高德合并 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='coalesced').length }} 次 · 高德限流重试 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='retry').length }} 次</p>
+                  <ol><li v-for="(event,i) in usage.agent_events" :key="i">
+                    <b>{{ phaseTitles[event.phase] || event.phase }} · {{ actionTitles[event.action] || event.action }}</b>
+                    <span class="club-provider-tag">{{ event.provider === 'opentrip' ? 'OpenTrip' : providerTitles[event.provider || ''] || '—' }}</span>
+                    <span v-if="event.day">第 {{ event.day }} 天</span><span v-if="event.round">第 {{ event.round }} 轮</span>
+                    <span>{{ outcomeTitles[event.outcome] || event.outcome }}</span>
+                    <small v-if="event.elapsed_ms">{{ event.elapsed_ms<1000 ? event.elapsed_ms+' ms' : (event.elapsed_ms/1000).toFixed(1)+' 秒' }}</small>
+                    <dl v-if="event.tool_args && Object.keys(event.tool_args).length" class="club-tool-args">
+                      <div v-for="(value,key) in event.tool_args" :key="key"><dt>{{ argTitles[key] || key }}</dt><dd>{{ renderToolArg(key,value) }}</dd></div>
+                    </dl>
+                  </li></ol>
+                </section>
+                <p class="club-note">含失败、重试、兜底和手动补查。成功响应后仍可能在读取时中断。历史请求的失败原因不补记；调用量不等于账单。</p>
+                <button v-if="usage.status==='processing'" type="button" class="club-link" :disabled="busy" @click="openUsage(usageTrip)">刷新明细</button>
+              </template>
+            </article>
+            <article v-if="plan && selected && selected.id===r.id" :id="'trip-body-'+r.id" class="club-trip" tabindex="-1" aria-label="行程正文，只读">
+              <div class="club-inline"><h3>{{ plan.city }} · {{ selected.username }}</h3><button type="button" class="club-link" @click="closeTrip(r)">关闭正文</button></div>
+              <p>{{ plan.start_date }} 至 {{ plan.end_date }}</p><p v-if="plan.overall_suggestions">{{ plan.overall_suggestions }}</p>
+              <section v-for="(d,i) in plan.days" :key="i" class="club-day">
+                <h4>第 {{ i+1 }} 天 · {{ d.date }} · {{ d.city || plan.city }}</h4>
+                <p v-if="d.description">{{ d.description }}</p><p v-if="d.hotel">住宿：{{ d.hotel.name }} {{ d.hotel.address }}</p>
+                <p v-if="d.start_anchor || d.end_anchor">{{ d.start_anchor?.name }} → {{ d.end_anchor?.name }}</p>
+                <ol><li v-for="(a,j) in d.attractions" :key="j"><b>{{ a.start_time }} {{ a.name }}</b> <span>{{ a.address }}</span><p v-if="a.description">{{ a.description }}</p></li></ol>
+                <p v-if="d.meals?.length">餐饮：{{ d.meals.map(m=>m.name).join('、') }}</p>
+                <ul v-if="d.route_legs?.length"><li v-for="(r,j) in d.route_legs" :key="j">{{ r.origin }} → {{ r.destination }} · {{ r.status==='verified'?Math.round((r.duration_s||0)/60)+' 分钟':'待核验' }}</li></ul>
+              </section>
+              <p v-if="plan.budget">预算估算：¥{{ plan.budget.total }}</p>
+              <details><summary>查看完整规划数据</summary><pre>{{ JSON.stringify(plan,null,2) }}</pre></details>
+            </article>
           </li></ul>
           <p v-if="!busy&&!trips.length" class="club-note">没有符合条件的行程。</p>
           <div v-if="more||page>1" class="club-inline"><button class="club-link" :disabled="busy||page===1" @click="changePage(-1)">上一页</button><span>第 {{ page }} 页</span><button class="club-link" :disabled="busy||!more" @click="changePage(1)">下一页</button></div>
-          <article v-if="usage&&usageTrip" id="club-trip-usage" class="club-trip club-meter" tabindex="-1" aria-label="规划调用明细">
-            <div class="club-inline"><h3>{{ usageTrip.city }} · 调用明细</h3><button type="button" class="club-link" @click="usage=null;usageTrip=null">关闭明细</button></div>
-            <p class="club-note">{{ usageTrip.username }} · {{ state(usage.status) }}</p>
-            <p v-if="!usage.tracked">这次是历史规划，未记录调用量。</p>
-            <template v-else>
-              <div class="club-meter-summary">
-                <span v-for="(title,provider) in providerTitles" :key="provider">{{ title }} <b>{{ totalCalls(provider) }}</b> 次</span>
-              </div>
-              <p v-if="!usage.services.length" class="club-note">暂未发出外部请求。</p>
-              <div v-else class="club-meter-scroll">
-                <table class="club-meter-table">
-                  <thead><tr><th scope="col">厂商</th><th scope="col">服务</th><th scope="col">发起</th><th scope="col">成功响应</th><th scope="col">已报告 Token（输入 / 输出）</th><th scope="col">失败原因</th></tr></thead>
-                  <tbody><tr v-for="item in usage.services" :key="item.provider+'-'+item.service">
-                    <td>{{ providerTitles[item.provider] || item.provider }}</td>
-                    <th scope="row">{{ item.provider==='model' ? item.service : (serviceTitles[item.service] || item.service) }}</th>
-                    <td>{{ item.attempts }}</td><td>{{ item.ok }}</td>
-                    <td v-if="item.provider==='model'">{{ item.usage_samples ? item.input_tokens.toLocaleString()+' / '+item.output_tokens.toLocaleString()+'（'+item.usage_samples+' 次）' : '供应商未返回' }}</td><td v-else>—</td>
-                    <td class="club-meter-failures">
-                      <ul v-if="item.failures?.length">
-                        <li v-for="failure in item.failures" :key="failure.code">{{ failureLabel(failure.code) }} × {{ failure.count }}</li>
-                      </ul>
-                      <small v-if="unlogged(item)">{{ unlogged(item) }} 次尚无原因记录</small>
-                      <span v-else-if="!item.failures?.length">—</span>
-                    </td>
-                  </tr></tbody>
-                </table>
-              </div>
-              <section v-if="usage.agent_events?.length" class="club-agent-trace" aria-label="Agent 执行记录">
-                <h4>Agent 执行记录</h4>
-                <p class="club-note">工具 {{ usage.agent_events.filter(e=>e.phase==='tool').length }} 次 · 缓存命中 {{ usage.agent_events.filter(e=>e.outcome==='hit').length }} 次 · 高德合并 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='coalesced').length }} 次 · 高德限流重试 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='retry').length }} 次</p>
-                <ol><li v-for="(event,i) in usage.agent_events" :key="i">
-                  <b>{{ phaseTitles[event.phase] || event.phase }} · {{ actionTitles[event.action] || event.action }}</b>
-                  <span class="club-provider-tag">{{ event.provider === 'opentrip' ? 'OpenTrip' : providerTitles[event.provider || ''] || '—' }}</span>
-                  <span v-if="event.day">第 {{ event.day }} 天</span><span v-if="event.round">第 {{ event.round }} 轮</span>
-                  <span>{{ outcomeTitles[event.outcome] || event.outcome }}</span>
-                  <small v-if="event.elapsed_ms">{{ event.elapsed_ms<1000 ? event.elapsed_ms+' ms' : (event.elapsed_ms/1000).toFixed(1)+' 秒' }}</small>
-                  <dl v-if="event.tool_args && Object.keys(event.tool_args).length" class="club-tool-args">
-                    <div v-for="(value,key) in event.tool_args" :key="key"><dt>{{ argTitles[key] || key }}</dt><dd>{{ renderToolArg(key,value) }}</dd></div>
-                  </dl>
-                </li></ol>
-              </section>
-              <p class="club-note">含失败、重试、兜底和手动补查。成功响应后仍可能在读取时中断。历史请求的失败原因不补记；调用量不等于账单。</p>
-              <button v-if="usage.status==='processing'" type="button" class="club-link" :disabled="busy" @click="openUsage(usageTrip)">刷新明细</button>
-            </template>
-          </article>
-          <article v-if="plan&&selected" class="club-trip" aria-label="行程正文，只读">
-            <div class="club-inline"><h3>{{ plan.city }} · {{ selected.username }}</h3><button type="button" class="club-link" @click="plan=null;selected=null">关闭正文</button></div>
-            <p>{{ plan.start_date }} 至 {{ plan.end_date }}</p><p v-if="plan.overall_suggestions">{{ plan.overall_suggestions }}</p>
-            <section v-for="(d,i) in plan.days" :key="i" class="club-day">
-              <h4>第 {{ i+1 }} 天 · {{ d.date }} · {{ d.city || plan.city }}</h4>
-              <p v-if="d.description">{{ d.description }}</p><p v-if="d.hotel">住宿：{{ d.hotel.name }} {{ d.hotel.address }}</p>
-              <p v-if="d.start_anchor || d.end_anchor">{{ d.start_anchor?.name }} → {{ d.end_anchor?.name }}</p>
-              <ol><li v-for="(a,j) in d.attractions" :key="j"><b>{{ a.start_time }} {{ a.name }}</b> <span>{{ a.address }}</span><p v-if="a.description">{{ a.description }}</p></li></ol>
-              <p v-if="d.meals?.length">餐饮：{{ d.meals.map(m=>m.name).join('、') }}</p>
-              <ul v-if="d.route_legs?.length"><li v-for="(r,j) in d.route_legs" :key="j">{{ r.origin }} → {{ r.destination }} · {{ r.status==='verified'?Math.round((r.duration_s||0)/60)+' 分钟':'待核验' }}</li></ul>
-            </section>
-            <p v-if="plan.budget">预算估算：¥{{ plan.budget.total }}</p>
-            <details><summary>查看完整规划数据</summary><pre>{{ JSON.stringify(plan,null,2) }}</pre></details>
-          </article>
         </template>
         <ClubUsageStats v-else-if="tab==='statistics'" :providers="providerTitles" :services="serviceTitles" :tools="actionTitles" />
         <template v-else-if="tab==='settings'">
@@ -298,6 +311,9 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
 .club-tool-args dd{margin:0;font-size:.81rem;overflow-wrap:anywhere}
 
 .club-agent-trace{margin:18px 0;padding:12px;border:1px solid #dbe8f0;border-radius:10px;background:#f4f9fe}.club-agent-trace ol{margin:10px 0 0;padding:0;list-style:none}.club-agent-trace li{display:flex;flex-wrap:wrap;gap:4px 12px;padding:7px 0;border-bottom:1px solid #e0ebf3;font-size:.88rem}.club-agent-trace li:last-child{border-bottom:0}
+.club-trip-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0}
+.club-trip-list>li>article{grid-column:1/-1;min-width:0;margin:0;overflow-wrap:anywhere}
+.club-trip-list>li article :is(ol,ul)>li{justify-content:flex-start;align-items:baseline;flex-wrap:wrap}
 .club-trip-actions{flex-wrap:wrap;justify-content:flex-end;gap:6px 14px}
 .club-meter-summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .club-meter-summary span{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;background:#e9f3fb;border:1px solid #d2e5f3;border-radius:8px}

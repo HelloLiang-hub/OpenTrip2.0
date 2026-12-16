@@ -47,7 +47,7 @@ function end(event: PointerEvent) {
       </template>
     </div>
     <figcaption v-if="current.credit"><PhotoCredit :photo="current.credit" /></figcaption>
-    <figcaption v-else-if="current.kind==='amap'">{{ approximate ? '候选地点配图 · 高德地图' : '景点照片 · 高德地图' }}</figcaption>
+    <figcaption v-else-if="current.kind==='amap'">{{ approximate ? '候选地点配图' : '景点照片' }}</figcaption>
     <figcaption v-else>行程来源配图 · 未独立核对地点</figcaption>
   </figure>
 </template>

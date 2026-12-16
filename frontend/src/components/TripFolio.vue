@@ -36,7 +36,7 @@ const date = (value:string) => value.replace(/-/g, '.')
           :src="current.url" :alt="current.place" fetchpriority="high" referrerpolicy="no-referrer" @error="$emit('missing', ($event.target as HTMLImageElement).getAttribute('src') || '')">
         <div class="folio-source">
           <PhotoCredit v-if="current.credit" :photo="current.credit" />
-          <span v-else>{{ current.place }} · 高德地图</span>
+          <span v-else>{{ current.place }}</span>
         </div>
         <div v-if="photos.length>1" class="folio-controls">
           <button type="button" aria-label="上一张封面" @click="move(-1)"><LeftOutlined /></button>
@@ -46,7 +46,7 @@ const date = (value:string) => value.replace(/-/g, '.')
       </template>
       <template v-else>
         <RoadbookCover />
-        <span class="folio-source">生成风景 · 非实景</span>
+        <span class="folio-source">风景示意</span>
       </template>
     </div>
     <div class="folio-copy">
