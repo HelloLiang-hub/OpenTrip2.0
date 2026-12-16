@@ -4,6 +4,7 @@ import type { Attraction, DayPlan, Hotel } from '@/types'
 import { computed, reactive, watch } from 'vue'
 import MeituanBookingLink from '@/components/MeituanBookingLink.vue'
 import SpotPhotoStack from '@/components/SpotPhotoStack.vue'
+import SpotGuideText from '@/components/SpotGuideText.vue'
 import { spotPhotoChoices } from '@/content/spotPhotoChoices'
 import { routeModeText, taxiEstimateText } from '@/content/routeModeText'
 const props = defineProps<{ day: DayPlan; city?: string; mapLinkPrefix?: string; photos: (spot: Attraction, index: number, city: string)=>string }>()
@@ -99,7 +100,7 @@ const galleries = computed(() => props.day.attractions.map((spot,index) =>
             <p v-if="spot.dining?.signature_dishes.length" class="ot-dining-detail">招牌参考 · {{ spot.dining.signature_dishes.join('、') }}</p>
             <a v-if="spot.dining?.list_year && spot.dining.list_url && /^https:\/\/(plat\.dianping\.com|www\.dianping\.com|www\.meituan\.com)\//.test(spot.dining.list_url)"
               class="ot-dining-list" :href="spot.dining.list_url" target="_blank" rel="noopener noreferrer">{{ spot.dining.list_year }} 大众点评必吃榜 ↗</a>
-            <p v-if="spot.description" class="ot-saved-description">{{ spot.description }}</p>
+            <SpotGuideText v-if="spot.description" :key="spot.name" :text="spot.description" :place="spot.name" />
             <p v-if="spot.address" class="ot-spot-address">{{ spot.address }}</p>
             <p v-if="spot.reservation_required" class="ot-x-warn">预约提醒：{{ spot.reservation_tips || '请提前核实' }}</p>
           </div>
