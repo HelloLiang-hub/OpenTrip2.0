@@ -6,10 +6,25 @@
 
 1. 把根目录的 .env.example 复制为 .env，配置模型、高德 REST 与 JS API、Tavily。模型端点需支持原生工具调用。
 2. 单机：docker compose -f docker-compose.yaml up -d --build 。默认仅监听 http://127.0.0.1:7864 ，不要直接开放这个无账号模式。
-3. 亲友版：准备一份只允许自己读取的新 Fernet 密钥文件，设置 OPENTRIP_CLUB_KEY_FILE。然后运行：
-   docker compose -f docker-compose.yaml -f docker-compose.club.yaml up -d --build
-   docker compose -f docker-compose.yaml -f docker-compose.club.yaml exec -it trip-planner sh -c 'cd /app/backend && python -m app.club.manage create-admin YOUR_USERNAME'
-   默认仅监听 http://127.0.0.1:7865。管理后台 → 行程 → 调用明细，可查看 Agent 执行记录。
+
+### 亲友版
+
+需要 Python 3 和支持 `!override` 的 Docker Compose。以下命令在项目根目录执行，使用独立的 Compose 项目名隔离单机版数据。首次启动前创建 Fernet 密钥，已有密钥时跳过生成并保留原文件。
+
+```bash
+install -d -m 700 "$HOME/.config/opentrip"
+(umask 077; set -C; python3 -c 'import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())' > "$HOME/.config/opentrip/club-local.key")
+```
+
+在每个新终端中重新导出密钥路径。首次启动后创建管理员，按提示输入密码。
+
+```bash
+export OPENTRIP_CLUB_KEY_FILE="$HOME/.config/opentrip/club-local.key"
+docker compose -p opentrip-club -f docker-compose.yaml -f docker-compose.club.yaml up -d --build
+docker compose -p opentrip-club -f docker-compose.yaml -f docker-compose.club.yaml exec trip-planner sh -c 'cd /app/backend && python -m app.club.manage create-admin my_admin'
+```
+
+打开 [亲友版](http://127.0.0.1:7865) 登录，在管理后台创建邀请码。通过「行程 → 调用明细」查看 Agent 执行记录。
 
 模型默认不继承系统代理；确需使用所在环境允许的代理时设置 OPENTRIP_LLM_TRUST_ENV=1。它不更改全局环境。模型、高德、搜索各有单任务调用限制，重排最多两轮。Docker 镜像在有 Docker 的环境下构建，开发用例可以直接跑 FastAPI 和 Vite 构建产物。
 

@@ -6,62 +6,137 @@
 </p>
 
 <h1 align="center">OpenTrip 2.0</h1>
-<p align="center"><strong>Agent Edition · Private development</strong><br>Plan around fixed bookings, check each route, and change one stop at a time.</p>
+<p align="center"><strong>Build a day-by-day itinerary around your bookings, hotel and must-see stops.</strong></p>
+<p align="center">
+  <a href="LICENSE"><img alt="GPL-2.0-only" src="https://img.shields.io/badge/license-GPL--2.0--only-22577A"></a>
+  <img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-34866B">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-00796B">
+  <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-334155">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-1673B1">
+</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
-<p align="center"><a href="#highlights">Highlights</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="#development">Development</a></p>
+<p align="center"><a href="#mobile-preview">Mobile preview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#how-planning-works">How planning works</a> · <a href="#project-structure">Project structure</a> · <a href="#contributing">Contributing</a></p>
 
-## Highlights
+OpenTrip is a self-hosted AI travel planner. Start with the bookings you need to keep, then let the agent check travel times between stops. On the road, use your phone to follow the route, swap a stop, check off tasks and track spending.
 
-Imagine a morning museum reservation followed by lunch across town. OpenTrip checks the travel time between stops. If the connection is too tight, the planner can revise the affected day while preserving fixed reservations.
+## Mobile preview
 
-| Feature | How it works |
+| Trip planner | Daily itinerary | Expenses |
+| :---: | :---: | :---: |
+| ![Choose dates, destinations and transport](docs/screenshots/home.png) | ![Three days in Qingdao with daily stops and a map tab](docs/screenshots/book.png) | ![Total spending, category breakdown and individual expenses](docs/screenshots/bill.png) |
+
+These screenshots show the Chinese interface in a mobile browser viewport with sample data for a three-day trip to Qingdao. Click any image to enlarge it.
+
+## Features
+
+**Can you fit lunch in the old town before a 2 pm museum booking?** OpenTrip checks both the trip to the restaurant and the onward journey to the museum. If time is tight, the agent tries to rearrange that day and flags any legs it still cannot verify.
+
+| Task | What you can do |
 | --- | --- |
-| Trip overview | Specify must-see stops, dates, arrival times, and booked hotels. Replace or move a stop, preview the changes, then save or undo. |
-| Route map | Compare journey time, walking, and transfers. When transit takes a long detour, the planner can suggest a taxi for that leg. Unverified routes stay labeled. |
-| Hotels and dining | Compare neighborhoods against the daily route. With food preferences enabled, a restaurant can become a scheduled stop if the timing works. |
-| Guides and weather | See what to prioritize during a short visit. When a forecast matches the city and date, the planner can favor indoor activities on wet days. |
+| Plan a multi-city trip | Set must-see stops, timed reservations, arrival points and booked hotels. Preview route changes before saving a swap or reordering stops. Undo edits if needed. |
+| Explore the map | Filter by day and tap numbered markers to move between stops. Compare travel time, walking distance and transfers. Unverified legs are clearly marked. |
+| Compare transit and taxis | When you select public transit, OpenTrip suggests a taxi for legs where it saves time or transit is unavailable. Fare estimates appear when available. |
+| Find hotels and restaurants | See neighborhoods and hotels near your stops. Choose a food preference to include restaurants that fit your route and schedule. Hotel suggestions never trigger a booking. |
+| Adapt to the weather | Review sightseeing tips and daily forecasts. When forecast data covers your dates, the planner considers rain and snow when scheduling outdoor activities. |
+| Stay organized | Check off departure tasks, log individual expenses and see how much of your budget went to transport, lodging and meals. |
 
 ## Quick start
 
-Use Git with access to this private repository and Docker Compose.
+Install Git and Docker with the Compose plugin. The commands below work on macOS, Linux and WSL.
+
+### 1. Get the source
 
 ```bash
-git clone https://github.com/wangliangjava/OpenTrip2.0.git
+git clone https://github.com/HelloLiang-hub/OpenTrip2.0.git
 cd OpenTrip2.0
 cp -n .env.example .env
 ```
 
-Edit the root `.env` before building.
+### 2. Configure services
 
-| Service | Variables |
-| --- | --- |
-| OpenAI-compatible model with native tool calling | `LLM_BASE_URL`, `LLM_MODEL_ID`, `LLM_API_KEY` |
-| Amap Web Service | `VITE_AMAP_WEB_KEY` |
-| Amap browser map | `VITE_AMAP_WEB_JS_KEY`, `VITE_AMAP_SECURITY_JS_CODE` |
-| Travel research and optional forecasts | `TAVILY_API_KEY`, optional `QWEATHER_*` settings |
+Edit `.env` in the project root before the first build. See the [configuration template](.env.example) for examples.
+
+| Service | Variables | Purpose |
+| --- | --- | --- |
+| OpenAI-compatible model | `LLM_BASE_URL`, `LLM_MODEL_ID`, `LLM_API_KEY` | Choose a model with native tool calling. |
+| AMap Web Service | `VITE_AMAP_WEB_KEY` | The backend looks up places, routes and weather. |
+| AMap JavaScript API | `VITE_AMAP_WEB_JS_KEY`, `VITE_AMAP_SECURITY_JS_CODE` | Renders the browser map. Restrict allowed domains and rebuild after changes. |
+| Tavily | `TAVILY_API_KEY` | Searches public travel guides. |
+| QWeather (optional) | `QWEATHER_*` | OpenTrip uses AMap weather by default. |
+| Roadbook QR code (optional) | `VITE_OPENTRIP_PUBLIC_ORIGIN` | Set a public origin such as `https://travel.example.com`. The current site is the fallback. The QR code links to `/intro` and is omitted if neither site has a suitable HTTPS address. Rebuild after changes. |
+
+### 3. Start the single-user edition
 
 ```bash
 docker compose up -d --build
+docker compose ps
 ```
 
-Open [OpenTrip](http://127.0.0.1:7864) or the [API docs](http://127.0.0.1:7864/docs). Keep this unauthenticated instance on localhost. Browser map settings are bundled at build time. Restrict allowed domains and rebuild after changes.
+Open [OpenTrip](http://127.0.0.1:7864) or the [API docs](http://127.0.0.1:7864/docs). For a first trip, try three days in Qingdao with Zhanqiao Pier as a required stop. Choose public transit, generate the itinerary and open the map to inspect each leg.
 
-## Architecture
+**Single-user mode has no authentication. Keep it off the public internet.** For separate accounts, invitations and an admin dashboard, follow the [Club setup guide](README_AGENT.md#亲友版) (in Chinese). Club mode uses a separate key and data volume and defaults to port `7865`.
 
-Vue 3 and TypeScript render the itinerary and map. FastAPI serves the UI, exposes task status over HTTP and WebSocket, and handles validation and storage. The [LangGraph planner](backend/app/agents/trip_planner_agent.py) runs the following workflow.
+Run `docker compose logs -f trip-planner` to follow logs or `docker compose down` to stop the service. A named Docker volume stores trip data.
+
+## How planning works
+
+Vue 3 and TypeScript power the itinerary and map. FastAPI executes tool calls and streams progress over WebSocket. LangGraph coordinates route checks and limits retries.
 
 ```mermaid
-flowchart LR
-    A[Research] --> B[Draft] --> C[Verify routes]
-    C -->|Conflict| D[Revise affected day]
-    D -->|Up to two rounds| C
-    C --> E[Save with unresolved issues marked]
+flowchart TD
+    A[Collect bookings, preferences and place data] --> B[Draft daily itineraries]
+    B --> C[Check travel times and connections]
+    C -->|Conflict and fewer than two retries| D[Revise affected days only]
+    D --> C
+    C -->|Checks passed or retry limit reached| E[Flag unresolved issues and save]
 ```
 
-The model requests tools. The backend executes them within per-trip limits. [Local edits](backend/app/services/itinerary_edits.py) protect fixed stops and reservations. Multi-user mode uses a separate SQLite volume and a private Fernet key.
+A disconnected browser can reconnect to the same task. Restarting the server interrupts any plan still in progress.
 
-## Development
+## Project structure
 
-- See the [setup and testing guide in Chinese](README_AGENT.md) for multi-user mode on port 7865 and isolated tests. Use separate keys, accounts, and data from 1.0.
-- Keep credentials, cookies, databases, and local provider configuration outside Git. Meituan hotel search is a local experiment. Recommendations do not place bookings.
-- **Next** — Explore Deep Agents for complex trips and parallelize hotel searches and route checks.
+To trace a planning request, start with the [client services](frontend/src/services/), follow the [trip API](backend/app/api/routes/trip.py), then see how the [planning agent](backend/app/agents/trip_planner_agent.py) calls tools.
+
+```text
+OpenTrip2.0/
+├── frontend/
+│   ├── src/
+│   │   ├── main.ts               Vue entry point
+│   │   ├── views/                Planner, itinerary, settings and admin pages
+│   │   ├── components/           Map and itinerary export components
+│   │   ├── content/              Itinerary layouts, imagery and transport labels
+│   │   ├── services/             Client services and API calls
+│   │   ├── styles/               Shared styles and mobile layouts
+│   │   └── i18n/                 Translations
+│   └── public/art/               Brand assets and travel photos
+├── backend/
+│   ├── app/
+│   │   ├── api/                  FastAPI entry point and routes
+│   │   ├── agents/               LangGraph planning workflow
+│   │   ├── services/             Route checks, edits and integrations
+│   │   ├── models/               Request and itinerary schemas
+│   │   ├── memory/               Travel preference memory
+│   │   └── club/                 Club accounts, access and usage
+│   └── tests/                    Backend tests
+├── scripts/                      Isolated test server and browser checks
+├── docs/                         Screenshots, photo credits and map notes
+├── .env.example                  Environment template
+├── Dockerfile                    Frontend build and backend packaging
+├── docker-compose.yaml           Single-user deployment
+└── docker-compose.club.yaml      Club overrides
+```
+
+## Contributing
+
+| Entry point | What to explore |
+| --- | --- |
+| [Planning agent](backend/app/agents/trip_planner_agent.py) | Tool calls, graph nodes and route checks |
+| [Itinerary edits](backend/app/services/itinerary_edits.py) | How edits preserve bookings and required stops |
+| [Itinerary view](frontend/src/views/Result.vue) | Daily schedules, the map and travel tools |
+| [Development and testing guide](README_AGENT.md) (Chinese) | Club setup, backend tests, frontend builds and browser checks |
+
+Issues and pull requests are welcome. For route problems, include an anonymized example with the city, transport mode, steps to reproduce and expected result. Keep credentials, cookies, personal bookings and databases out of reports and commits.
+
+## License
+
+OpenTrip source code is licensed under the [GNU General Public License, version 2 only](LICENSE) (`GPL-2.0-only`). Photos retain their individual licenses. See [photo credits](docs/PHOTO-CREDITS.md) and [copyright notices](NOTICE.md).

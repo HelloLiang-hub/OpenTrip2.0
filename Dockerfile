@@ -13,6 +13,7 @@ RUN npm install --registry=https://registry.npmmirror.com
 COPY frontend/ ./
 
 # 接收构建参数
+ARG VITE_OPENTRIP_PUBLIC_ORIGIN
 ARG VITE_AMAP_WEB_JS_KEY
 ARG VITE_AMAP_SECURITY_JS_CODE
 

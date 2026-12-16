@@ -73,15 +73,14 @@ export async function spotArt(spot:Attraction,city:string):Promise<Art|undefined
     return {photo,credit:asset.title+' · '+asset.author+' · Wikimedia Commons · '+asset.license+' · creativecommons.org/'+licensePath+'/（裁切）'}
   }
 }
-// Local preview exports still need an address a phone can open.
-const defaultPublicOrigin = 'https://120.26.5.224:7861'
 function introFromPublicOrigin(raw: string) {
   try {
     const u = new URL(raw.trim())
-    if (u.protocol !== 'https:' || u.username || u.password || !u.hostname.includes('.')
-      || /\.(local|localhost|internal|lan|test|invalid)$/i.test(u.hostname)) return ''
-    if (/^\d+(?:\.\d+){3}$/.test(u.hostname)) {
-      const [a, b, c] = u.hostname.split('.').map(Number)
+    const host = u.hostname.replace(/\.$/, '')
+    if (u.protocol !== 'https:' || u.username || u.password || !host.includes('.')
+      || /\.(local|localhost|internal|lan|test|invalid|home|home\.arpa|corp)$/i.test(host)) return ''
+    if (/^\d+(?:\.\d+){3}$/.test(host)) {
+      const [a, b, c] = host.split('.').map(Number)
       if (a === 0 || a === 10 || a === 127 || a >= 224 ||
         (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
         (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
@@ -94,7 +93,7 @@ function introFromPublicOrigin(raw: string) {
   } catch { return '' }
 }
 export function roadbookIntroUrl(origin: string, configured = import.meta.env.VITE_OPENTRIP_PUBLIC_ORIGIN || '') {
-  return introFromPublicOrigin(configured) || introFromPublicOrigin(origin) || defaultPublicOrigin + '/intro'
+  return introFromPublicOrigin(configured) || introFromPublicOrigin(origin)
 }
 function contour(c:Ctx,x:number,y:number,w:number,h:number) {
   c.save();c.translate(x,y);c.scale(w/200,h/130)
@@ -357,7 +356,12 @@ export async function renderRoadbook(plan:TripPlan,url:string,includeMaps:boolea
   canvas.width=W
   const ctx=canvas.getContext('2d')
   if(!ctx)throw new Error('当前浏览器不支持图片导出。')
-  const [hero,scenic]=await Promise.all([readImage(landscapes[coverIndex]?.src || landscapes[0].src),readImage(landscapes[1].src)])
+  const [hero,scenic,wordmark]=await Promise.all([
+    readImage(landscapes[coverIndex]?.src || landscapes[0].src),
+    readImage(landscapes[1].src),
+    readImage('/art/opentrip-wordmark-light.svg'),
+  ])
+  const footerHeight=url ? 210 : 154
   const chapters:Chapter[]=[]
   const pages:RoadbookPage[]=[]
   const selected=new Set(selectedDays)
@@ -390,7 +394,7 @@ export async function renderRoadbook(plan:TripPlan,url:string,includeMaps:boolea
       font(ctx,14);return n+wrap(ctx,credit,730,4).length*20+4
     },0)
     const mapHeight=includeMaps&&chunk.length?148+chunk.reduce((n,ch)=>n+routeCardHeight(ch.day),0):0
-    const height=top+chunk.reduce((n,ch)=>n+dayHeight(ch),0)+mapHeight+210+(credits.length?64+creditHeight:0)
+    const height=top+chunk.reduce((n,ch)=>n+dayHeight(ch),0)+mapHeight+footerHeight+(credits.length?64+creditHeight:0)
     if(height>15700)throw new Error('当天景点太多，超出单张图片限制。')
     canvas.height=height
     ctx.fillStyle=paper;ctx.fillRect(0,0,W,height)
@@ -427,10 +431,15 @@ export async function renderRoadbook(plan:TripPlan,url:string,includeMaps:boolea
       y+=64+creditHeight
     }
     ctx.fillStyle='#143e59';ctx.fillRect(14,y,W-14,height-y)
-    text(ctx,'旅程未完，下一站见。',48,y+66,34,510,2,'#fff',760)
-    text(ctx,'OpenTrip 旅行路书',50,y+111,17,495,2,'#dfedf5')
-    if(url)text(ctx,'扫码查看 OpenTrip 产品介绍',50,y+145,16,515,2,'#dfedf5')
-    if(url){text(ctx,new URL(url).host,50,y+174,15,515,1,'#a9cbdf');drawQr(ctx,url,y)}
+    const centerY=y+footerHeight/2
+    text(ctx,'旅程未完，下一站见。',48,centerY-(url?39:10),34,510,1,'#fff',760)
+    if(wordmark)ctx.drawImage(wordmark,48,centerY+(url?-23:10),131,32)
+    else text(ctx,'OpenTrip 旅行路书',50,centerY+(url?1:35),17,495,1,'#dfedf5')
+    if(url){
+      text(ctx,'扫码查看 OpenTrip 产品介绍',50,y+145,16,515,1,'#dfedf5')
+      text(ctx,new URL(url).host,50,y+174,15,515,1,'#a9cbdf')
+      drawQr(ctx,url,y)
+    }
     pages.push({blob:await png(canvas),days:dayNos,photoCount:chunk.reduce((n,ch)=>n+ch.photos.filter(Boolean).length,0),stopCount:chunk.reduce((n,ch)=>n+ch.day.attractions.length,0)})
   }
   canvas.width=canvas.height=1

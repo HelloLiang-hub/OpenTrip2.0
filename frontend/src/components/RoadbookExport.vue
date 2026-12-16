@@ -4,6 +4,7 @@ import type { TripPlan } from '@/types'
 import { landscapes } from '@/content/landscapes'
 import { roadbookIntroUrl, renderRoadbook } from '@/content/roadbookImage'
 const props=defineProps<{plan:TripPlan}>()
+const introUrl=roadbookIntroUrl(window.location.origin)
 const dialog=ref<HTMLDialogElement>()
 const showMaps=ref(true)
 const days=ref<number[]>([])
@@ -30,7 +31,6 @@ function release(){
 }
 async function generate(){
   if(busy.value||!days.value.length)return
-  const introUrl=roadbookIntroUrl(window.location.origin)
   controller?.abort()
   const req=new AbortController()
   const config=signature.value
@@ -92,7 +92,7 @@ defineExpose({open})
               </label>
             </div>
           </fieldset>
-          <small class="rb-qr-note">自动附上 OpenTrip 产品介绍二维码</small>
+          <small v-if="introUrl" class="rb-qr-note">自动附上 OpenTrip 产品介绍二维码</small>
           <div class="rb-row">
             <label><input v-model="showMaps" type="checkbox" :disabled="busy"> 附上每日路线示意图</label>
             <button type="submit" class="rb-secondary" :disabled="busy || !days.length || (applied===signature && !!preview.length)">更新预览</button>
