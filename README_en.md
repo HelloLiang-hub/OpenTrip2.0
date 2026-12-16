@@ -21,11 +21,11 @@ OpenTrip is a self-hosted AI travel planner. Start with the bookings you need to
 
 ## Mobile preview
 
-| Trip planner | Daily itinerary | Expenses |
+| Trip planner | Daily itinerary | Attraction map |
 | :---: | :---: | :---: |
-| ![Choose dates, destinations and transport](docs/screenshots/home.png) | ![Three days in Qingdao with daily stops and a map tab](docs/screenshots/book.png) | ![Total spending, category breakdown and individual expenses](docs/screenshots/bill.png) |
+| ![Choose dates, destinations and transport](docs/screenshots/home.png) | ![Three days in Qingdao with daily stops and a map tab](docs/screenshots/book.png) | ![Route from the hotel to Zhanqiao Pier with metro and walking directions](docs/screenshots/map.png) |
 
-These screenshots show the Chinese interface in a mobile browser viewport with sample data for a three-day trip to Qingdao. Click any image to enlarge it.
+Plan three days in Qingdao, review the daily itinerary and follow the transit route from the hotel to Zhanqiao Pier. Click any image to enlarge it.
 
 ## Features
 
