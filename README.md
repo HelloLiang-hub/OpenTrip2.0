@@ -14,10 +14,12 @@
   <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-334155">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-1673B1">
 </p>
-<p align="center"><strong>简体中文</strong> · <a href="README_en.md">English</a></p>
-<p align="center"><a href="#移动端预览">移动端预览</a> · <a href="#核心功能">核心功能</a> · <a href="#快速开始">快速开始</a> · <a href="#规划流程">规划流程</a> · <a href="#项目结构">项目结构</a> · <a href="#参与开发">参与开发</a></p>
+<p align="center"><strong>简体中文</strong> · <a href="README_en.md">English</a> · <a href="https://120.26.5.224:7865/intro">产品介绍</a></p>
+<p align="center"><a href="#移动端预览">移动端预览</a> · <a href="#核心功能">核心功能</a> · <a href="#快速开始">快速开始</a> · <a href="#规划流程">规划流程</a> · <a href="#项目结构">项目结构</a> · <a href="#常见问题">常见问题</a> · <a href="#参与开发">参与开发</a></p>
 
-OpenTrip 是一款可自托管的 AI 旅行规划工具。你可以先定下不能改的安排，再让 Agent 核对每段交通。出发后，打开手机就能查看当天路线、调整景点、勾选待办和记账。
+**OpenTrip 2.0 是一款可用 Docker 自托管的开源 AI 旅行规划助手。** 它用 LangGraph 编排规划流程，通过高德地图查询地点和路线，生成可在手机上查看和调整的每日路书。
+
+先填好已订酒店、必去景点和预约时间，再看每段路要走多久。临时想换一站？先预览前后两段交通的变化，再决定是否保存。
 
 ## 移动端预览
 
@@ -61,7 +63,7 @@ cp -n .env.example .env
 | OpenAI 兼容模型 | `LLM_BASE_URL`、`LLM_MODEL_ID`、`LLM_API_KEY` | 选择支持原生工具调用的模型。 |
 | 高德 Web 服务 | `VITE_AMAP_WEB_KEY` | 后端查询地点、路线和天气。 |
 | 高德 Web 端 JS API | `VITE_AMAP_WEB_JS_KEY`、`VITE_AMAP_SECURITY_JS_CODE` | 浏览器渲染地图。请限制可用域名，修改后重新构建。 |
-| Tavily | `TAVILY_API_KEY` | 检索公开网页上的旅行攻略。 |
+| Tavily | `TAVILY_API_KEY` | 检索公开网页上的旅行攻略。亲友版提交规划前必须配置。 |
 | 和风天气（可选） | `QWEATHER_*` | 未配置时使用高德天气。 |
 | 路书二维码（可选） | `VITE_OPENTRIP_PUBLIC_ORIGIN` | 填写公开站点，如 `https://travel.example.com`。默认使用当前站点，导出时链接到 `/intro`。两者均无合适的 HTTPS 地址时省略二维码。修改后需重新构建。 |
 
@@ -125,6 +127,24 @@ OpenTrip2.0/
 ├── docker-compose.yaml           单机版配置
 └── docker-compose.club.yaml      亲友版覆盖配置
 ```
+
+## 常见问题
+
+### 部署与费用
+
+**自托管后可以离线规划吗？** 默认配置仍需联网。应用和行程数据可以保存在自己的设备上，规划时会向所配置的模型、地图和搜索服务发送相关请求。各服务的免费额度和费用由供应商决定。
+
+**可以接入自己的模型吗？** 可以。模型端点需兼容 OpenAI 接口并支持原生工具调用。按[配置模板](.env.example)填写 `LLM_BASE_URL`、`LLM_MODEL_ID` 和 `LLM_API_KEY`。
+
+**能在手机上和家人一起用吗？** 手机浏览器可以直接打开可访问的部署地址，无需安装 App。需要独立账号和邀请码时，请使用[亲友版](README_AGENT.md#亲友版)。默认单机地址 `127.0.0.1` 只能从部署设备本机访问。
+
+### 路线与住宿
+
+**地图上的路线都核验过吗？** 请查看每一段的标记。缺少可靠的坐标或路线数据时，路书会提示待确认或未核验。出行当天以实时导航为准。
+
+**选了公交，为什么有时会建议打车？** 如果某一段公交不可用，或打车能节省时间，系统会单独提示。只有该段已核验且有有效估价时才显示[出租车参考费用](frontend/src/content/routeModeText.ts)。
+
+**酒店推荐会自动预订吗？** 不会。你可以填入已订酒店，或根据景点分布挑选住宿。默认部署通过高德查询酒店，美团酒店检索仅供本地内测。
 
 ## 参与开发
 

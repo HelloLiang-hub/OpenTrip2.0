@@ -14,10 +14,12 @@
   <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-334155">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-1673B1">
 </p>
-<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
-<p align="center"><a href="#mobile-preview">Mobile preview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#how-planning-works">How planning works</a> · <a href="#project-structure">Project structure</a> · <a href="#contributing">Contributing</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://120.26.5.224:7865/intro">Product tour (中文)</a></p>
+<p align="center"><a href="#mobile-preview">Mobile preview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#how-planning-works">How planning works</a> · <a href="#project-structure">Project structure</a> · <a href="#faq">FAQ</a> · <a href="#contributing">Contributing</a></p>
 
-OpenTrip is a self-hosted AI travel planner. Start with the bookings you need to keep, then let the agent check travel times between stops. On the road, use your phone to follow the route, swap a stop, check off tasks and track spending.
+**OpenTrip 2.0 is an open-source AI travel planner you can self-host with Docker.** It uses LangGraph to plan each day and AMap to look up places and check routes. You can review and edit the itinerary on your phone.
+
+Start with your hotel, must-see stops and timed bookings. Want to swap a stop? Preview how the change affects travel time on both sides before saving.
 
 ## Mobile preview
 
@@ -61,7 +63,7 @@ Edit `.env` in the project root before the first build. See the [configuration t
 | OpenAI-compatible model | `LLM_BASE_URL`, `LLM_MODEL_ID`, `LLM_API_KEY` | Choose a model with native tool calling. |
 | AMap Web Service | `VITE_AMAP_WEB_KEY` | The backend looks up places, routes and weather. |
 | AMap JavaScript API | `VITE_AMAP_WEB_JS_KEY`, `VITE_AMAP_SECURITY_JS_CODE` | Renders the browser map. Restrict allowed domains and rebuild after changes. |
-| Tavily | `TAVILY_API_KEY` | Searches public travel guides. |
+| Tavily | `TAVILY_API_KEY` | Searches public travel guides. Required to submit plans in Club mode. |
 | QWeather (optional) | `QWEATHER_*` | OpenTrip uses AMap weather by default. |
 | Roadbook QR code (optional) | `VITE_OPENTRIP_PUBLIC_ORIGIN` | Set a public origin such as `https://travel.example.com`. The current site is the fallback. The QR code links to `/intro` and is omitted if neither site has a suitable HTTPS address. Rebuild after changes. |
 
@@ -125,6 +127,24 @@ OpenTrip2.0/
 ├── docker-compose.yaml           Single-user deployment
 └── docker-compose.club.yaml      Club overrides
 ```
+
+## FAQ
+
+### Deployment and costs
+
+**Can I plan trips offline if I self-host?** The default setup needs internet access. The app and trip data can stay on your device, but planning sends requests to the model, map and search services you configure. Each provider sets its own quotas and fees.
+
+**Can I use my own model?** Yes. Use an OpenAI-compatible endpoint with native tool calling. Set `LLM_BASE_URL`, `LLM_MODEL_ID` and `LLM_API_KEY` in the [configuration template](.env.example) after copying it to `.env`.
+
+**Can my family use OpenTrip on their phones?** A mobile browser can open any deployment it can reach. No app installation is required. Use [Club mode](README_AGENT.md#亲友版) for individual accounts and invitations. The default address, `127.0.0.1`, works only on the host device.
+
+### Routes and hotels
+
+**Is every route on the map verified?** Check the label on each leg. OpenTrip flags missing or uncertain location and route data. Use live navigation on the day of travel.
+
+**Why does a public transit itinerary sometimes suggest a taxi?** A taxi may save time or cover a leg where transit is unavailable. A [fare estimate](frontend/src/content/routeModeText.ts) appears only for a verified leg with a valid quote.
+
+**Does OpenTrip book hotels?** No. Enter a hotel you have booked or choose one near your stops. The default setup searches AMap for hotels. Meituan hotel search is limited to local testing.
 
 ## Contributing
 
