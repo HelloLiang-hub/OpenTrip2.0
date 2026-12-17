@@ -30,20 +30,7 @@
                       @clear="item.destination = undefined; clearConfirmedHotel(item)"
                       @select="item.destination = $event" />
                   </div>
-                  <label v-if="index === 0" class="ot-trip-field ot-departure-field" for="departure-date">
-                    出发日期
-                    <span class="ot-date-control">
-                      <span class="ot-date-copy" :class="{ 'is-empty': !formData.start_date }" aria-hidden="true">
-                        {{ formData.start_date ? dayjs(formData.start_date).format('YYYY/MM/DD') : '请选择日期' }}
-                      </span>
-                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-                        stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3.5" y="5" width="17" height="15" rx="2"/>
-                        <path d="M7.5 3.5v3M16.5 3.5v3M3.5 10h17"/>
-                      </svg>
-                      <input id="departure-date" v-model="formData.start_date" type="date" required @click="openDeparturePicker">
-                    </span>
-                  </label>
+                  <DepartureDatePicker v-if="index === 0" v-model="formData.start_date" class="ot-trip-field" />
                   <div class="ot-trip-field ot-days-field">
                     <label :for="'stay-' + item.key">停留天数</label>
                     <div class="ot-stepper">
@@ -155,6 +142,7 @@ import { getCurrentLocale } from '@/i18n'
 import OpenTripHeader from '@/components/OpenTripHeader.vue'
 import PlacePicker from '@/components/PlacePicker.vue'
 import CityPicker from '@/components/CityPicker.vue'
+import DepartureDatePicker from '@/components/DepartureDatePicker.vue'
 import PlanningProgress from '@/components/PlanningProgress.vue'
 import type { TripFormData, TripProgressCity, TripTaskStage, TripHistoryItem, CityStay, DestinationCity } from '@/types'
 import dayjs from 'dayjs'
@@ -240,11 +228,6 @@ const clearConfirmedHotel = (item: FormCity) => {
   if (!item.booked_hotel_poi_id) return
   item.booked_hotel = ''
   item.booked_hotel_poi_id = undefined
-}
-
-function openDeparturePicker(event: MouseEvent) {
-  const field = event.currentTarget as HTMLInputElement
-  try { field.showPicker?.() } catch { /* Fall back to the native tap behavior. */ }
 }
 
 const stepDays = (item: FormCity, delta: number) => {
@@ -350,6 +333,7 @@ const handleSubmit = async () => {
   }
   if (!formData.start_date) {
     message.error(t('home.messages.selectDate'))
+    document.getElementById('departure-date')?.focus()
     return
   }
   if (validCities.length > MAX_DESTINATIONS) {
@@ -469,33 +453,11 @@ const handleSubmit = async () => {
 .ot-home-form .ot-trip-fields .ot-trip-field {
   display: grid; align-content: start; align-items: start; gap: 6px; min-width: 0; line-height: 1.45;
 }
-.ot-home-form .ot-trip-field > :is(input, .ot-stepper, .ot-date-control) {
+.ot-home-form .ot-trip-field > :is(input, .ot-stepper) {
   display: block; width: 100%; min-width: 0; height: var(--trip-field-height);
   min-height: var(--trip-field-height); margin: 0;
 }
 .ot-home-form .ot-trip-field .ot-stepper { display: grid; }
-/* The visible field owns the layout. iOS's native date widget only handles input;
-   its intrinsic minimum size cannot stretch the form or overlay the day stepper. */
-.ot-home-form .ot-departure-field .ot-date-control {
-  position: relative; isolation: isolate; overflow: hidden;
-  display: flex; align-items: center; justify-content: space-between; gap: 5px; padding-inline: 10px;
-  border: 1px solid var(--form-border); border-radius: 8px; background: #fcfeff;
-  color: var(--form-ink); cursor: pointer;
-}
-.ot-home-form .ot-date-copy {
-  min-width: 0; font: 400 15px/1.25 var(--sans);
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.ot-home-form .ot-date-copy.is-empty { color: #526b82; }
-.ot-home-form .ot-date-control svg { flex-shrink: 0; color: #3a648a; pointer-events: none; }
-.ot-home-form .ot-date-control input[type="date"] {
-  position: absolute; inset: 0; z-index: 1; display: block;
-  width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%;
-  opacity: 0; margin: 0; padding: 0; border: 0; cursor: pointer;
-}
-.ot-home-form .ot-date-control:focus-within {
-  border-color: #5791bc; outline: 2px solid #5791bc; outline-offset: -1px;
-}
 .ot-form-city + .ot-form-city { padding-top: 12px; border-top: 1px dashed var(--form-border); }
 .ot-city-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; color: var(--form-ink); font-size: 14px; font-weight: 700; }
 .ot-city-remove { background: none; border: 0; border-radius: 6px; color: #526c84; min-height: 34px; padding: 4px 9px; font-size: 13px; }

@@ -151,46 +151,10 @@
                 </div>
                 <div v-if="planId" class="ot-anchor-entry">
                   <button type="button" class="ot-link" :disabled="mapRechecking" :aria-expanded="anchorOpen"
-                    aria-controls="ot-anchor-panel" @click="toggleAnchorEditor">设置起终点</button>
+                    aria-controls="ot-anchor-panel" aria-haspopup="dialog" @click="toggleAnchorEditor">设置起终点</button>
                   <MeituanBookingLink v-if="activeDay?.hotel?.source === 'meituan'" :url="activeDay.hotel.source_url" :hotel-name="activeDay.hotel.name" />
                   <span v-if="activeDay && !activeDay.hotel && !activeDay.custom_anchors">未设置住宿</span>
                 </div>
-                <form v-if="anchorOpen && activeDay" id="ot-anchor-panel" class="ot-anchor-panel" @submit.prevent="commitAnchors()">
-                  <fieldset :disabled="mapRechecking">
-                    <legend class="ot-map-sr">起终点设置</legend>
-                    <div class="ot-anchor-modes">
-                      <label><input v-model="anchorMode" type="radio" name="anchor-mode" value="hotel"><span>酒店</span></label>
-                      <label><input v-model="anchorMode" type="radio" name="anchor-mode" value="custom"><span>自定义地点</span></label>
-                    </div>
-                    <template v-if="anchorMode === 'hotel'">
-                      <PlacePicker input-id="ot-anchor-hotel" label="选择酒店" :city="anchorCity" hotel
-                        :model-value="anchorHotelText" :selected-id="anchorHotelId"
-                        @update:model-value="anchorHotelText = $event; anchorHotelId = ''" @select="selectAnchorHotel" />
-                      <div v-if="activeDay.hotel_alternatives?.length" class="ot-anchor-alternatives">
-                        <span>其他推荐</span>
-                        <button v-for="hotel in activeDay.hotel_alternatives.filter(h => h.poi_id && h.poi_id !== activeDay?.hotel?.poi_id)"
-                          :key="hotel.poi_id!" type="button" class="ot-link"
-                          @click="anchorHotelId = hotel.poi_id || ''; anchorHotelText = hotel.name">
-                          {{ hotel.name }}<small v-if="hotel.rating" class="ot-hotel-rating"> · {{ hotel.source === 'meituan' ? '美团评分' : '高德评分' }} {{ hotel.rating }}</small><small v-if="hotel.avg_spend_cny"> · 高德人均消费参考 ¥{{ hotel.avg_spend_cny.toLocaleString('zh-CN') }}</small>
-                        </button>
-                      </div>
-                      <small v-if="activeDay.is_transfer_day">换城日只设置当晚住宿，不自动设为出发点。</small>
-                    </template>
-                    <template v-else>
-                      <PlacePicker input-id="ot-anchor-start" label="起点（选填）" :city="anchorCity" :model-value="anchorStartText" :selected-id="anchorStartId"
-                        @update:model-value="anchorStartText = $event; anchorStartId = ''" @select="anchorStartId = $event.id; anchorStartText = $event.name" />
-                      <PlacePicker input-id="ot-anchor-end" label="终点（选填）" :city="anchorCity" :model-value="anchorEndText" :selected-id="anchorEndId"
-                        @update:model-value="anchorEndText = $event; anchorEndId = ''" @select="anchorEndId = $event.id; anchorEndText = $event.name" />
-                      <small>留空则从首个景点出发，或在最后一个景点结束。</small>
-                    </template>
-                    <label v-if="anchorCanApplyCity" class="ot-anchor-scope"><input v-model="anchorSameCity" type="checkbox"><span>应用到同城其他日期</span></label>
-                    <div class="ot-anchor-actions">
-                      <button v-if="activeDay.custom_anchors" class="ot-link" type="button" @click="commitAnchors('default')">恢复默认</button>
-                      <button type="button" class="ot-link" @click="anchorOpen = false">取消</button>
-                      <button type="submit" class="ot-primary" :disabled="!anchorValid">保存</button>
-                    </div>
-                  </fieldset>
-                </form>
                 <ol v-if="mapStops.length" class="ot-map-stations">
                   <li v-for="(stop, i) in mapStops" :key="i" class="ot-map-station" :class="{ 'is-active': activePin === i }">
                     <div v-if="i > 0" class="ot-map-hop" :class="{ 'is-traced': focusedRoute?.index === i - 1 }">
@@ -293,6 +257,56 @@
         <div class="ot-bottom"><span>{{ tripPlan.city }} · {{ tripPlan.days.length }} 天旅行路书</span></div>
       </template>
       <section v-else class="ot-sheet ot-no-result"><p>正在读取行程，或该记录暂不可用。</p><RouterLink to="/" class="ot-link">返回规划 ›</RouterLink></section>
+      <dialog v-if="anchorOpen && activeDay" id="ot-anchor-panel" ref="anchorDialog" class="ot-anchor-panel ot-anchor-dialog"
+        aria-labelledby="ot-anchor-title" @cancel.prevent="closeAnchorEditor">
+        <form class="ot-anchor-form" @submit.prevent="commitAnchors()">
+          <header class="ot-anchor-heading">
+            <h2 id="ot-anchor-title" tabindex="-1" autofocus>设置起终点</h2>
+            <small>{{ activeDay.city || tripPlan?.city }} · 第 {{ dayIndex + 1 }} 天</small>
+          </header>
+          <div class="ot-anchor-fields">
+            <fieldset :disabled="mapRechecking">
+              <legend class="ot-map-sr">起终点设置</legend>
+              <div class="ot-anchor-modes">
+                <label><input v-model="anchorMode" type="radio" name="anchor-mode" value="hotel"><span>酒店</span></label>
+                <label><input v-model="anchorMode" type="radio" name="anchor-mode" value="custom"><span>自定义地点</span></label>
+              </div>
+              <template v-if="anchorMode === 'hotel'">
+                <PlacePicker input-id="ot-anchor-hotel" label="选择酒店" :city="anchorCity" hotel
+                  :model-value="anchorHotelText" :selected-id="anchorHotelId"
+                  @update:model-value="anchorHotelText = $event; anchorHotelId = ''" @select="selectAnchorHotel" />
+                <div v-if="activeDay.hotel_alternatives?.length" class="ot-anchor-alternatives">
+                  <span>其他推荐</span>
+                  <button v-for="hotel in activeDay.hotel_alternatives.filter(h => h.poi_id && h.poi_id !== activeDay?.hotel?.poi_id)"
+                    :key="hotel.poi_id!" type="button" class="ot-link"
+                    @click="anchorHotelId = hotel.poi_id || ''; anchorHotelText = hotel.name">
+                    {{ hotel.name }}<small v-if="hotel.rating" class="ot-hotel-rating"> · {{ hotel.source === 'meituan' ? '美团评分' : '高德评分' }} {{ hotel.rating }}</small><small v-if="hotel.avg_spend_cny"> · 高德人均消费参考 ¥{{ hotel.avg_spend_cny.toLocaleString('zh-CN') }}</small>
+                  </button>
+                </div>
+                <small v-if="activeDay.is_transfer_day">换城日只设置当晚住宿，不自动设为出发点。</small>
+              </template>
+              <template v-else>
+                <PlacePicker input-id="ot-anchor-start" label="起点（选填）" :city="anchorCity" :model-value="anchorStartText" :selected-id="anchorStartId"
+                  @update:model-value="anchorStartText = $event; anchorStartId = ''" @select="anchorStartId = $event.id; anchorStartText = $event.name" />
+                <PlacePicker input-id="ot-anchor-end" label="终点（选填）" :city="anchorCity" :model-value="anchorEndText" :selected-id="anchorEndId"
+                  @update:model-value="anchorEndText = $event; anchorEndId = ''" @select="anchorEndId = $event.id; anchorEndText = $event.name" />
+                <small>留空则从首个景点出发，或在最后一个景点结束。</small>
+              </template>
+              <label v-if="anchorCanApplyCity" class="ot-anchor-scope"><input v-model="anchorSameCity" type="checkbox"><span>应用到同城其他日期</span></label>
+            </fieldset>
+          </div>
+          <footer class="ot-anchor-footer">
+            <p v-if="anchorError" class="ot-anchor-error" role="alert">{{ anchorError }}</p>
+            <p v-else-if="mapRechecking" role="status">正在保存起终点并核验首尾路段…</p>
+            <p v-else-if="!anchorValid">请从搜索结果中选择地点。</p>
+            <div class="ot-anchor-actions">
+              <button v-if="activeDay.custom_anchors" class="ot-link" type="button" :disabled="mapRechecking" @click="commitAnchors('default')">恢复默认</button>
+              <button type="button" class="ot-link" :disabled="mapRechecking" @click="closeAnchorEditor">取消</button>
+              <button type="submit" class="ot-primary" :disabled="!anchorValid || mapRechecking">保存</button>
+            </div>
+          </footer>
+        </form>
+      </dialog>
     </main>
     <button v-if="tripPlan" type="button" class="ot-tt-launch" :class="{ 'ot-tt-launch--tool': activeSection === 'checklist' || activeSection === 'expenses' }"
       aria-haspopup="dialog" aria-controls="tt-chat" :aria-label="'TT · '+t('result.chat.title')"
@@ -601,6 +615,9 @@ const mapRefreshing = ref(false)
 const mapRechecking = ref(false)
 const mapFeedback = ref('')
 const anchorOpen = ref(false)
+const anchorDialog = ref<HTMLDialogElement>()
+const anchorError = ref('')
+let anchorReturnFocus: HTMLElement | null = null
 const anchorMode = ref<'hotel' | 'custom'>('hotel')
 const anchorHotelText = ref('')
 const anchorHotelId = ref('')
@@ -615,6 +632,35 @@ const anchorValid = computed(() => anchorMode.value === 'hotel' ? !!anchorHotelI
   : !!(anchorStartId.value || anchorEndId.value) && (!anchorStartText.value.trim() || !!anchorStartId.value)
     && (!anchorEndText.value.trim() || !!anchorEndId.value))
 watch([dayIndex, activeSection], () => { anchorOpen.value = false })
+
+// 使用原生对话框置于地图与工具栏之上；键盘弹出时按实际可视区域布局。
+watch(anchorOpen, (open, _, onCleanup) => {
+  const dialog = anchorDialog.value
+  if (!open || !dialog) return
+  const viewport = window.visualViewport
+  const syncViewport = () => {
+    dialog.style.setProperty('--ot-anchor-vtop', (viewport?.offsetTop ?? 0) + 'px')
+    dialog.style.setProperty('--ot-anchor-vh', (viewport?.height ?? window.innerHeight) + 'px')
+  }
+  syncViewport()
+  dialog.showModal()
+  viewport?.addEventListener('resize', syncViewport)
+  viewport?.addEventListener('scroll', syncViewport)
+  window.addEventListener('resize', syncViewport)
+  onCleanup(() => {
+    viewport?.removeEventListener('resize', syncViewport)
+    viewport?.removeEventListener('scroll', syncViewport)
+    window.removeEventListener('resize', syncViewport)
+    if (dialog.open) dialog.close()
+  })
+}, { flush: 'post' })
+
+function closeAnchorEditor() {
+  if (mapRechecking.value) return
+  anchorDialog.value?.close()
+  anchorOpen.value = false
+  anchorReturnFocus?.focus({ preventScroll: true })
+}
 function selectAnchorHotel(item: MapPlace) {
   anchorHotelId.value = item.id
   anchorHotelText.value = item.name
@@ -626,13 +672,15 @@ async function chooseReferenceHotel(index:number, item:{poi_id:string;name:strin
   anchorHotelText.value=item.name
   anchorHotelId.value=item.poi_id
   anchorSameCity.value=false
+  anchorError.value = ''
+  anchorReturnFocus = document.querySelector<HTMLElement>('.ot-anchor-entry [aria-controls="ot-anchor-panel"]')
+  // 只带入候选，保存后再重算路线。
   anchorOpen.value=true
-  // 只带入候选；仍使用原来的保存按钮，由用户确认再重算路线。
-  await nextTick()
-  document.getElementById('ot-anchor-panel')?.scrollIntoView({block:'nearest'})
 }
-function toggleAnchorEditor() {
-  if (anchorOpen.value) { anchorOpen.value = false; return }
+function toggleAnchorEditor(event: MouseEvent) {
+  if (anchorOpen.value) { closeAnchorEditor(); return }
+  anchorReturnFocus = event.currentTarget as HTMLElement
+  anchorError.value = ''
   const day = activeDay.value
   anchorMode.value = day?.custom_anchors ? 'custom' : 'hotel'
   anchorHotelText.value = day?.hotel?.name || ''
@@ -654,6 +702,7 @@ async function commitAnchors(mode: 'hotel' | 'custom' | 'default' = anchorMode.v
       expected[i] = day.attractions.map(spot => [spot.name, spot.address, spot.start_time || '', String(spot.visit_duration)])
   })
   mapRechecking.value = true
+  anchorError.value = ''
   mapFeedback.value = '正在保存起终点并核验首尾路段…'
   try {
     const result = await saveTripAnchors(planId.value, selected, {mode, hotel_id: anchorHotelId.value || undefined,
@@ -668,7 +717,9 @@ async function commitAnchors(mode: 'hotel' | 'custom' | 'default' = anchorMode.v
     if (result.budget) plan.budget = result.budget
     sessionStorage.setItem('tripPlan', JSON.stringify(plan))
     activePin.value = null
+    anchorDialog.value?.close()
     anchorOpen.value = false
+    anchorReturnFocus?.focus({ preventScroll: true })
     const unverified = result.days.some(({day}) => {
       const legs = day.route_legs || []
       const start = day.custom_anchors ? day.start_anchor : !day.is_transfer_day && day.hotel
@@ -678,7 +729,8 @@ async function commitAnchors(mode: 'hotel' | 'custom' | 'default' = anchorMode.v
     mapFeedback.value = unverified ? '起终点已保存，部分首尾路段暂未核验。' : '起终点已保存，首尾路线已更新。'
     if (activeSection.value === 'map') await refreshMap()
   } catch (error) {
-    mapFeedback.value = error instanceof Error ? error.message : '暂时无法保存起终点。'
+    anchorError.value = error instanceof Error ? error.message : '暂时无法保存起终点。'
+    mapFeedback.value = anchorError.value
   } finally { mapRechecking.value = false }
 }
 let map: any = null
@@ -1604,4 +1656,31 @@ const addAmapOverlays = (AMap: any) => {
 #amap-container .amap-info-sharp {
   display: none !important;
 }
+</style>
+
+<style scoped>
+.ot .ot-roadbook dialog.ot-anchor-dialog {
+  position:fixed;inset:auto;left:50%;top:calc(var(--ot-anchor-vtop, 0px) + var(--ot-anchor-vh, 100dvh) / 2);
+  transform:translate(-50%,-50%);box-sizing:border-box;width:min(460px,calc(100% - 24px));
+  max-height:calc(var(--ot-anchor-vh, 100dvh) - 24px);overflow:hidden;margin:0;padding:0;
+  background:#fff;border:1px solid var(--web-edge);border-radius:15px;
+  font-size:13px;line-height:1.45;color:var(--web-ink);box-shadow:0 20px 56px #10294245;
+}
+.ot-anchor-dialog::backdrop {background:#10294266}
+.ot-anchor-form {
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  max-height:calc(var(--ot-anchor-vh, 100dvh) - 26px);
+}
+.ot-anchor-heading,.ot-anchor-fields,.ot-anchor-footer {padding:10px 14px}
+.ot-anchor-heading,.ot-anchor-footer {background:#f5faff}
+.ot-anchor-heading {border-bottom:1px solid var(--web-edge)}
+.ot-anchor-heading h2 {margin:0;font-size:18px;line-height:1.3;color:var(--web-ink)}
+.ot-anchor-heading h2:focus:not(:focus-visible) {outline:none}
+.ot-anchor-heading small,.ot-anchor-footer p {color:var(--web-muted)}
+.ot-anchor-fields {min-height:0;overflow:auto;overscroll-behavior:contain}
+.ot-anchor-fields fieldset {min-inline-size:0;margin:0;padding:0;border:0}
+.ot-anchor-footer {border-top:1px solid var(--web-edge)}
+.ot-anchor-footer p {margin:0 0 5px;overflow-wrap:anywhere}
+.ot-anchor-footer .ot-anchor-error {color:#9a2a27}
+.ot-anchor-dialog .ot-primary:disabled {opacity:.55;cursor:not-allowed}
 </style>
