@@ -29,7 +29,19 @@ from app.services import stay_routing
 from test_agent_v2 import Model, fake_provider
 from app.api.main import app
 import uvicorn
-planner.get_llm=lambda:Model()
+from app.api.routes import map as map_routes, trip
+from app.services.destination_cities import Destination
+
+city = Destination("秦皇岛市", "130300", "河北省")
+map_routes.search_cities = AsyncMock(return_value=[city])
+trip.validate_city = AsyncMock(return_value=city)
+
+def fixture_model():
+    model = Model()
+    model.city = city.name
+    return model
+
+planner.get_llm = fixture_model
 planner.search_tavily_guides=AsyncMock(return_value="测试模式：海滨景点公开资料。")
 stay_routing.get_settings=lambda:SimpleNamespace(vite_amap_web_key="fixture-not-real")
 stay_routing.AMAP_INTERVAL=0

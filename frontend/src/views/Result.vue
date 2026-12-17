@@ -42,6 +42,10 @@
               </label>
               <button class="ot-primary" type="button" id="overview-map" @click="openMap(overviewDay ?? dayIndex, null, $event)"><EnvironmentOutlined /> 查看地图</button>
             </div>
+            <button v-if="planId && tripPlan.can_undo_edit" class="ot-link" type="button"
+              :disabled="undoing || activeSpotEdit !== null" @click="undoLastEdit">
+              {{ undoing ? '正在撤回…' : '撤回上次修改' }}
+            </button>
             <div class="ot-day-tickets">
               <article v-for="(day, index) in tripPlan.days" :key="index" class="ot-x-ticket" :class="{ 'is-open': overviewDay === index }">
                 <button :id="'day-toggle-'+index" class="ot-day-ticket" type="button" :aria-expanded="overviewDay === index" :aria-controls="'trip-day-'+index" @click="toggleOverviewDay(index)">
@@ -366,6 +370,7 @@ import {
   recheckSavedDayMap,
   refreshTripWeather,
   saveTripAnchors,
+  undoDayEdit,
   RUNTIME_SETTINGS_UPDATED_EVENT,
 } from '@/services/api'
 
@@ -823,6 +828,24 @@ const weatherTip = computed(() => {
 const formatWeatherTemp = (temperature: number | null | undefined): string => {
   if (!Number.isFinite(Number(temperature))) return '--'
   return `${Math.round(Number(temperature))}°C`
+}
+
+const undoing = ref(false)
+async function undoLastEdit() {
+  const plan = tripPlan.value
+  const id = planId.value
+  if (!id || !plan?.can_undo_edit || undoing.value) return
+  undoing.value = true
+  try {
+    const result = await undoDayEdit(id, plan.revision || 0)
+    if (planId.value !== id || tripPlan.value !== plan) return
+    await receiveDayRevision(result)
+    message.success('已恢复上一版')
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '撤回失败，请重试')
+  } finally {
+    undoing.value = false
+  }
 }
 
 async function receiveDayRevision(result: TripPlanResponse) {

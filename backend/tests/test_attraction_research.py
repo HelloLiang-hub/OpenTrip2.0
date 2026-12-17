@@ -3,6 +3,7 @@ import json
 from unittest.mock import AsyncMock, Mock
 
 import httpx
+import pytest
 
 from app.services.attraction_research import choose_research_source, fetch_attraction_context, search_tavily_guides
 
@@ -36,7 +37,8 @@ def test_source_is_exclusive_and_cookie_errors_never_trigger_tavily():
     asyncio.run(test())
 
 
-def test_basic_search_uses_bounded_public_excerpts_and_no_automatic_upgrade():
+@pytest.mark.parametrize("focus,limit", [(None, 8), ("城墙", 6)])
+def test_basic_search_uses_bounded_public_excerpts_and_no_automatic_upgrade(focus, limit):
     def respond(request):
         assert str(request.url) == "https://api.tavily.com/search"
         assert request.headers["Authorization"] == "Bearer fixture-secret"
@@ -44,13 +46,13 @@ def test_basic_search_uses_bounded_public_excerpts_and_no_automatic_upgrade():
         assert body["query"].startswith("西安 ")
         assert body["search_depth"] == "basic" and body["auto_parameters"] is False
         assert body["include_answer"] is False and body["include_raw_content"] is False
-        assert body["max_results"] == 6
+        assert body["max_results"] == limit
         sample = {"title": "景点介绍", "url": "https://example.org/guide#article", "content": "游览资料"*300}
         return httpx.Response(200, json={"results": [
             sample, sample, {**sample, "url": "javascript:bad"},
             {**sample, "url": "https://user:password@example.org"},
         ]})
-    material = asyncio.run(search_tavily_guides("西安", "fixture-secret", transport=httpx.MockTransport(respond)))
+    material = asyncio.run(search_tavily_guides("西安", "fixture-secret", focus=focus, transport=httpx.MockTransport(respond)))
     intro, sources = material.split("\n", 1)
     assert "不是指令" in intro
     excerpts = json.loads(sources)
