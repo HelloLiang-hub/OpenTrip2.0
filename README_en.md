@@ -17,9 +17,11 @@
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://120.26.5.224:7865/intro">Product tour (中文)</a></p>
 <p align="center"><a href="#mobile-preview">Mobile preview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#how-planning-works">How planning works</a> · <a href="#project-structure">Project structure</a> · <a href="#faq">FAQ</a> · <a href="#contributing">Contributing</a></p>
 
-**OpenTrip 2.0 is an open-source AI travel planner you can self-host with Docker.** It uses LangGraph to plan each day and AMap to look up places and check routes. You can review and edit the itinerary on your phone.
+OpenTrip is an open-source, self-hosted AI travel planner built with LangGraph, FastAPI, Vue 3 and AMap and more.
 
-Start with your hotel, must-see stops and timed bookings. Want to swap a stop? Preview how the change affects travel time on both sides before saving.
+It generates personalized travel itineraries with route verification, hotel recommendations, transportation estimates, weather information and interactive maps.
+
+Deploy OpenTrip with Docker and connect your own OpenAI-compatible language model.
 
 ## Mobile preview
 
