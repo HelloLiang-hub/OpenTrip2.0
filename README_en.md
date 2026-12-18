@@ -15,13 +15,13 @@
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-1673B1">
 </p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://120.26.5.224:7865/intro">Product tour (中文)</a></p>
-<p align="center"><a href="#mobile-preview">Mobile preview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#how-planning-works">How planning works</a> · <a href="#project-structure">Project structure</a> · <a href="#faq">FAQ</a> · <a href="#contributing">Contributing</a></p>
+<p align="center"><a href="#mobile-preview">Mobile preview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#how-planning-works">Architecture</a> · <a href="#project-structure">Project structure</a> · <a href="#faq">FAQ</a> · <a href="#contributing">Contributing</a></p>
 
-OpenTrip is an open-source, self-hosted AI travel planner built with LangGraph, FastAPI, Vue 3 and AMap and more.
+**OpenTrip 2.0 is an open-source AI travel planner that checks routes, budgets travel time and revises your itinerary.** Give it your dates, stops, transport preferences and fixed bookings. It builds an editable mobile itinerary with places to eat, hotels and weather forecasts.
 
-It generates personalized travel itineraries with route verification, hotel recommendations, transportation estimates, weather information and interactive maps.
+**Compare hotel commutes** · **Spot transit legs worth taking a taxi for** · **Replan around fixed bookings**
 
-Deploy OpenTrip with Docker and connect your own OpenAI-compatible language model.
+Self-host with Docker. Built with LangGraph, FastAPI, Vue 3 and AMap, OpenTrip works with OpenAI-compatible models that support native tool calling. [Meituan hotel recommendations](#meituan-hotel-recommendations) are available for local testing.
 
 ## Mobile preview
 
@@ -33,16 +33,36 @@ Plan three days in Qingdao, review the daily itinerary and follow the transit ro
 
 ## Features
 
-**Can you fit lunch in the old town before a 2 pm museum booking?** OpenTrip checks both the trip to the restaurant and the onward journey to the museum. If time is tight, the agent tries to rearrange that day and flags any legs it still cannot verify.
+### Two stops, 48 minutes apart. Why plan for nearly two hours of driving?
 
-| Task | What you can do |
+Day three of a Wanning road trip had just two stops. Adding the hotel in Shimei Bay changed the picture.
+
+| Hotel → Dongshan Ridge | Ridge → Shenzhou Peninsula Lighthouse | Lighthouse → hotel | Total driving |
+| :---: | :---: | :---: | :---: |
+| 37 min | 48 min | 28 min | **1 h 53 min** |
+
+The hotel legs alone accounted for **65 minutes**. OpenTrip includes your accommodation in daily routes so you can weigh the appeal of a beachfront stay against the drive. These estimates exclude parking and sightseeing.
+
+### Meituan hotel recommendations
+
+OpenTrip uses AMap to find hotels by default. The local Meituan integration adds hotel tiers, ratings, indicative prices and booking links.
+
+1. **Shortlist hotels** by area, dates and preferred tier. Existing bookings and manual choices take precedence.
+2. **Compare travel times** for up to three candidates in parallel using AMap. On a representative sightseeing day, OpenTrip checks the trip to the first stop and back from the last, then ranks options by route availability, tier match, travel time and rating.
+3. **Try another hotel** to see how the route changes. Follow the Meituan link to book separately. Selecting a hotel never places an order.
+
+> Meituan search is for administrators testing Club mode on localhost. It requires [additional configuration](docker-compose.meituan-local.yaml) and local credentials. Estimates cover the selected day. Check the branch, address and current price before booking.
+
+### What happens when plans change?
+
+| Situation | How OpenTrip handles it |
 | --- | --- |
-| Plan a multi-city trip | Set must-see stops, timed reservations, arrival points and booked hotels. Preview route changes before saving a swap or reordering stops. Undo edits if needed. |
-| Explore the map | Filter by day and tap numbered markers to move between stops. Compare travel time, walking distance and transfers. Unverified legs are clearly marked. |
-| Compare transit and taxis | When you select public transit, OpenTrip suggests a taxi for legs where it saves time or transit is unavailable. Fare estimates appear when available. |
-| Find hotels and restaurants | See neighborhoods and hotels near your stops. Choose a food preference to include restaurants that fit your route and schedule. Hotel suggestions never trigger a booking. |
-| Adapt to the weather | Review sightseeing tips and daily forecasts. When forecast data covers your dates, the planner considers rain and snow when scheduling outdoor activities. |
-| Stay organized | Check off departure tasks, log individual expenses and see how much of your budget went to transport, lodging and meals. |
+| A fixed 2 pm museum visit | Checks travel on both sides of the reservation, tries to revise the affected day and flags unresolved conflicts. |
+| A long transit detour | Compares a taxi on that leg. It suggests a taxi for significant savings or as a fallback for unverified transit, with a fare estimate when available. |
+| Lunch between stops | Uses travel guides and place lookups to suggest local food that fits the route and schedule. |
+| Rain in the forecast | Weighs indoor and outdoor options where forecasts cover your dates. Sightseeing tips help you prioritize if time runs short. |
+| A last-minute change | Browse daily maps, walking distances and transfers. Preview a swap or reorder, save it and undo the last change. |
+| A multi-city trip | Set arrival points and times, check weather, track tasks and expenses, and export the itinerary as an image. |
 
 ## Quick start
 
@@ -84,18 +104,49 @@ Run `docker compose logs -f trip-planner` to follow logs or `docker compose down
 
 ## How planning works
 
-Vue 3 and TypeScript power the itinerary and map. FastAPI executes tool calls and streams progress over WebSocket. LangGraph coordinates route checks and limits retries.
+**The model proposes an itinerary, map services supply travel data, and the backend decides whether to accept a revision.** The [LangGraph planner](backend/app/agents/trip_planner_agent.py) exposes tools for place lookups, route comparisons and travel research. FastAPI validates tool names, arguments and trip scope before execution and streams progress to Vue 3 over WebSocket.
+
+### How does the agent decide what to look up?
+
+Suppose you want lunch before a 2 pm museum reservation. The agent can choose among five tools and use each result to decide what to check next.
+
+| Question | Tool | How the answer shapes the plan |
+| --- | --- | --- |
+| Which museum branch? | `resolve_location` | Match a specific AMap place before routing. |
+| What do I need for entry? | `lookup_guides` | Check opening hours and reservation rules together. Missing evidence leaves the question open. |
+| Where can I eat? | `search_nearby` | Look up nearby restaurants or parking if driving. |
+| Can I arrive on time? | `compare_routes` | Check travel time and walking distance both to and from lunch. |
+| Where could I stay nearby? | `find_hotels` | Find hotels around a resolved stop for further route checks. |
+
+### From draft to itinerary
 
 ```mermaid
 flowchart TD
-    A[Collect bookings, preferences and place data] --> B[Draft daily itineraries]
-    B --> C[Check travel times and connections]
-    C -->|Conflict and fewer than two retries| D[Revise affected days only]
-    D --> C
-    C -->|Checks passed or retry limit reached| E[Flag unresolved issues and save]
+    A["prepare · Gather constraints and research"] --> B["draft · Build daily plans"]
+    B --> C["verify · Match hotels and check routes"]
+    C --> D{"Untried day with issues and fewer than two repairs?"}
+    D -->|Yes| E["repair · Revise one day and check it again"]
+    E --> F{"Locks preserved and score improved?"}
+    F -->|Yes| G["Accept revised day"]
+    F -->|No| H["Keep original day"]
+    G --> D
+    H --> D
+    D -->|No| I["finish · Flag unresolved issues and save"]
 ```
 
-A disconnected browser can reconnect to the same task. Restarting the server interrupts any plan still in progress.
+### Engineering highlights
+
+**1. Revisions must earn their place.** A route might appear 20 minutes faster because one leg has no travel data. To avoid rewarding gaps, `score()` compares unresolved locations, unverified legs, schedule conflicts, walking constraints and distance, then total travel time, in that order. A revised day must preserve locked stops and times and score strictly better after verification.
+
+**2. Taxi suggestions have a threshold.** When driving alternatives are allowed, the [routing service](backend/app/services/stay_routing.py) can check a driving fallback for unverified transit. Verified transit legs enter the comparison at 60 minutes. After allowing five minutes for pickup, a taxi must save at least 25 minutes and 30% of the transit time. An 80-minute transit ride versus a 45-minute drive saves 30 minutes after that allowance.
+
+**3. Tools share a per-trip budget.** [RunBudget](backend/app/services/agent_budget.py) isolates each run with `ContextVar`. Default caps are 9 model calls, 12 Tavily searches and 85 AMap requests. Tool calls leave 12 AMap requests in reserve for verification. Identical lookups within a run share an async task. Failed lookups leave the cache so later calls can retry.
+
+**4. Hotel search has a fallback.** The [Meituan integration](backend/app/services/meituan_hotel.py) keeps ratings, prices and booking links tied to the original listing while using AMap place IDs and coordinates for routing. Candidates are evaluated concurrently and deduplicated by place ID. Timeouts, unavailable search and empty matches fall back to the default hotel recommender.
+
+**5. Stale previews cannot overwrite newer edits.** The [editing API](backend/app/api/routes/trip.py) issues a seven-minute preview token. On save, it checks the original itinerary fingerprint under a lock. If another tab has saved changes, the API returns `409` and requests a fresh preview. A successful save preserves the previous version for undo.
+
+Club administrators can inspect tool calls, cache hits and repair outcomes in the trip usage view. A disconnected browser can reconnect to a running task. Restarting the server interrupts unfinished plans.
 
 ## Project structure
 
@@ -144,9 +195,9 @@ OpenTrip2.0/
 
 **Is every route on the map verified?** Check the label on each leg. OpenTrip flags missing or uncertain location and route data. Use live navigation on the day of travel.
 
-**Why does a public transit itinerary sometimes suggest a taxi?** A taxi may save time or cover a leg where transit is unavailable. A [fare estimate](frontend/src/content/routeModeText.ts) appears only for a verified leg with a valid quote.
+**Why does a public transit itinerary sometimes suggest a taxi?** A taxi can cover an unverified leg or save substantial time on a long transit ride. A [fare estimate](frontend/src/content/routeModeText.ts) appears only for a verified leg with a valid quote.
 
-**Does OpenTrip book hotels?** No. Enter a hotel you have booked or choose one near your stops. The default setup searches AMap for hotels. Meituan hotel search is limited to local testing.
+**Does OpenTrip book hotels?** No. Enter a hotel you have booked or choose one near your stops. For [Meituan recommendations](#meituan-hotel-recommendations), follow the link to confirm and book on Meituan.
 
 ## Contributing
 
