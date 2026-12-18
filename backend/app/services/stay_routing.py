@@ -13,6 +13,7 @@ import httpx
 
 from ..config import get_settings
 from .amap_rate_limit import AmapQueueFull, amap_flights, amap_slots
+from .arrival_planning import arrival_floor, arrival_via_hotel
 from .destination_cities import matches_adcode, parent_search_code
 from ..club import planning_meter
 from ..models.schemas import AmapAttractionPhoto, Attraction, DayAnchor, DayPlan, Hotel, Location, MapIssue, RouteLeg, RouteStep
@@ -290,7 +291,11 @@ def route_stops(day: DayPlan):
     if day.custom_anchors:
         if day.start_anchor:
             spots.insert(0, (day.start_anchor.name, day.start_anchor.location, None))
-        if day.end_anchor:
+        via = arrival_via_hotel(day)
+        if via and day.attractions:
+            spots.insert(1, (via.name, via.location, None))
+        if day.end_anchor and not (day.arrival_onward and not day.attractions and day.start_anchor
+                                   and day.start_anchor.poi_id == day.end_anchor.poi_id):
             spots.append((day.end_anchor.name, day.end_anchor.location, None))
         return spots
     hotel = day.hotel
@@ -701,6 +706,8 @@ def transit_departure_slot(day, source, destination, *, today=None):
     if source:
         start=minute_of(source)
         depart=start+source.visit_duration if start is not None else None
+    elif day.start_anchor and day.arrival_onward:
+        depart = arrival_floor(day) if day.arrival_time else None
     elif day.start_anchor and day.arrival_time:
         try:
             h,m=(int(v) for v in day.arrival_time.split(":"))
@@ -923,10 +930,18 @@ async def enrich_routes(client, days, transportation, *, only_stop: int | None =
 
     # 系统核验过的到站点仍作起点，当晚酒店补作终点；不覆盖手动设置。
     for day in days:
-        if day.arrival_anchor_locked and day.custom_anchors and day.start_anchor and not day.end_anchor:
-            if day.hotel and day.hotel.location and day.hotel.poi_id:
-                day.end_anchor=DayAnchor(poi_id=day.hotel.poi_id,name=day.hotel.name,
-                                         address=day.hotel.address,location=day.hotel.location)
+        if day.custom_anchors and day.hotel and day.hotel.location and day.hotel.poi_id and (
+                day.arrival_onward or day.arrival_anchor_locked and day.start_anchor):
+            stay_anchor = DayAnchor(poi_id=day.hotel.poi_id,name=day.hotel.name,
+                                    address=day.hotel.address,location=day.hotel.location)
+            if not day.end_anchor:
+                day.end_anchor = stay_anchor
+            if day.arrival_onward == "hotel_first" and not day.start_anchor and not day.arrival_route_pending:
+                # 只填时间时从住宿开始安排，但不声称核验了到住宿前的路段。
+                day.start_anchor = stay_anchor
+                note = "未填写抵达地点，首段从住宿安排，前往住宿的交通未核验"
+                if note not in day.planning_issues:
+                    day.planning_issues.append(note)
 
     async def for_day(day):
         stops = route_stops(day)

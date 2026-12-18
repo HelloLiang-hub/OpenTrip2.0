@@ -13,6 +13,23 @@ class RequiredStop(BaseModel):
     time: Optional[str] = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 
+class ArrivalArrangement(BaseModel):
+    """目的地抵达日的选填安排，地点以高德 POI 标识核验。"""
+    poi_id: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    time: Optional[str] = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+    period: Optional[Literal["morning", "afternoon", "evening"]] = None
+    onward: Literal["hotel_first", "direct"] = "hotel_first"
+    use_as_stay: bool = False
+
+    @model_validator(mode="after")
+    def check_arrival(self):
+        if not (self.poi_id or self.time or self.period) or (self.time and self.period):
+            raise ValueError("请填写抵达地点或时间，准确时间和时段只能选择一个")
+        if self.use_as_stay and not self.poi_id:
+            raise ValueError("设为住宿前请选择抵达地点")
+        return self
+
+
 class CityStay(BaseModel):
     """单城市停留配置"""
     city: str = Field(..., description="城市名称")
@@ -20,6 +37,7 @@ class CityStay(BaseModel):
     booked_hotel_poi_id: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,40}$")
     map_city: Optional[str] = Field(default=None, max_length=60)
     city_adcode: Optional[str] = Field(default=None, pattern=r"^[0-9]{6}$")
+    arrival: Optional[ArrivalArrangement] = None
     arrival_station: Optional[str] = Field(default=None, max_length=100)
     arrival_time: Optional[str] = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
     booked_hotel: str = Field(default="", max_length=160, description="已订酒店的完整名称")
@@ -225,6 +243,10 @@ class DayPlan(BaseModel):
     hotel_status: Optional[str] = None
     custom_anchors: bool = False
     arrival_anchor_locked: bool = False
+    arrival_onward: Optional[Literal["hotel_first", "direct"]] = None
+    arrival_period: Optional[Literal["morning", "afternoon", "evening"]] = None
+    arrival_buffer_minutes: int = 0
+    arrival_route_pending: bool = False
     start_anchor: Optional[DayAnchor] = None
     end_anchor: Optional[DayAnchor] = None
     hotel_alternatives: list[Hotel] = Field(default_factory=list)

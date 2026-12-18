@@ -11,7 +11,7 @@
       <ul v-else :aria-label="hotel ? '酒店候选' : '地点候选'">
         <li v-for="item in items" :key="item.id"><button type="button" :disabled="disabled"
             @pointerdown="beginTap($event, item)" @pointerup="finishTap($event, item)"
-            @click="select(item)"><strong>{{ item.name }}</strong><small v-if="item.address">{{ item.address }}</small><small v-if="hotel && item.rating" class="ot-hotel-rating">高德评分 {{ item.rating }}</small><small v-if="hotel && item.avg_spend_cny && item.avg_spend_cny > 0" class="ot-hotel-spend">高德人均消费参考 ¥{{ item.avg_spend_cny.toLocaleString('zh-CN') }}</small></button></li>
+            @click="select(item)"><strong>{{ item.name }}</strong><small v-if="item.address">{{ item.address }}</small><small v-if="arrival && item.stay_candidate">住宿</small><small v-if="hotel && item.rating" class="ot-hotel-rating">高德评分 {{ item.rating }}</small><small v-if="hotel && item.avg_spend_cny && item.avg_spend_cny > 0" class="ot-hotel-spend">高德人均消费参考 ¥{{ item.avg_spend_cny.toLocaleString('zh-CN') }}</small></button></li>
       </ul>
     </div>
     <small v-if="hotel && !label" :id="inputId + '-hint'" class="ot-form-hint">
@@ -25,7 +25,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { suggestMapPlaces } from '@/services/api'
 import type { MapPlace } from '@/types'
 
-const props = defineProps<{ inputId: string; city: string; label?: string; hotel?: boolean; selectedId?: string; disabled?: boolean; initialOpen?: boolean; modelValue: string }>()
+const props = defineProps<{ inputId: string; city: string; label?: string; hotel?: boolean; arrival?: boolean; cityAdcode?: string; selectedId?: string; disabled?: boolean; initialOpen?: boolean; modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [string]; select: [MapPlace] }>()
 const input = ref<HTMLInputElement>()
 const picker = ref<HTMLElement>()
@@ -39,7 +39,7 @@ const query = computed(() => props.modelValue.trim().slice(0, 80))
 const showPanel = computed(() => open.value && !props.selectedId && !!props.city.trim() && query.value.length >= 2)
 const openedItems = computed(() => showPanel.value && !busy.value ? items.value : [])
 
-watch([query, () => props.city, showPanel], ([term, city, show], _, cleanup) => {
+watch([query, () => props.city, showPanel, () => props.cityAdcode], ([term, city, show], _, cleanup) => {
   items.value = []
   busy.value = show
   error.value = ''
@@ -48,7 +48,7 @@ watch([query, () => props.city, showPanel], ([term, city, show], _, cleanup) => 
   const controller = new AbortController()
   const timer = window.setTimeout(async () => {
     try {
-      const found = await suggestMapPlaces(city.trim(), term, !!props.hotel, controller.signal)
+      const found = await suggestMapPlaces(city.trim(), term, !!props.hotel, controller.signal, props.arrival, props.cityAdcode)
       if (current) items.value = found
     } catch (e) {
       if (current) error.value = (e as Error).message
@@ -73,7 +73,7 @@ function beginTap(event: PointerEvent, item: MapPlace) {
   if (!event.isPrimary || event.button !== 0 || props.disabled) return
   tap = { pointer: event.pointerId, item: item.id, x: event.clientX, y: event.clientY }
   clearTimeout(tapTimeout)
-  window.addEventListener('pointerup', endTap)
+  window.addEventListener('pointerup', waitForTapClick)
   window.addEventListener('pointercancel', endTap)
   tapTimeout = setTimeout(() => endTap(), 1500)
 }
@@ -82,15 +82,25 @@ function endTap(event?: PointerEvent) {
   if (!tap || (event && tap.pointer !== event.pointerId)) return
   tap = undefined
   clearTimeout(tapTimeout)
-  window.removeEventListener('pointerup', endTap)
+  window.removeEventListener('pointerup', waitForTapClick)
   window.removeEventListener('pointercancel', endTap)
   if (!picker.value?.contains(document.activeElement)) close()
+}
+
+// 等 click 再选中，避免先移除候选后，手机把合成点击落到下方的按钮。
+function waitForTapClick(event: PointerEvent) {
+  if (tap?.pointer !== event.pointerId) return
+  clearTimeout(tapTimeout)
+  tapTimeout = setTimeout(() => endTap(event), 400)
 }
 
 function finishTap(event: PointerEvent, item: MapPlace) {
   if (tap?.pointer !== event.pointerId || tap.item !== item.id) return
   // 滑动候选列表不是选择。
-  if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 12) select(item)
+  if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12) {
+    close()
+    endTap(event)
+  }
 }
 function firstResult() {
   open.value = true

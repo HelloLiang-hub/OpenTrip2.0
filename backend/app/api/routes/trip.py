@@ -839,10 +839,14 @@ async def update_trip_anchors(task_id: str, day_index: int, change: AnchorUpdate
             start = await anchor(change.start_id) if change.mode == "custom" else None
             end = await anchor(change.end_id) if change.mode == "custom" else None
             for day in previous.values():
-                keep_arrival=bool(hotel and day.arrival_anchor_locked and day.start_anchor)
+                keep_arrival=bool(hotel and (day.arrival_onward or day.arrival_anchor_locked and day.start_anchor))
                 day.custom_anchors = change.mode == "custom" or keep_arrival
                 if not keep_arrival:
                     day.arrival_anchor_locked=False
+                    if day.arrival_onward:
+                        day.arrival_onward = day.arrival_period = day.arrival_time = None
+                        day.arrival_buffer_minutes = 0
+                        day.arrival_route_pending = False
                     day.start_anchor, day.end_anchor = start, end
                 if hotel:
                     estimate = day.hotel.estimated_cost if day.hotel and day.hotel.poi_id == hotel.poi_id else 0
@@ -858,7 +862,12 @@ async def update_trip_anchors(task_id: str, day_index: int, change: AnchorUpdate
                     else:
                         day.hotel = hotel.model_copy(update={"estimated_cost": estimate})
                     if keep_arrival:
-                        day.end_anchor=DayAnchor(poi_id=hotel.poi_id,name=hotel.name,address=hotel.address,location=hotel.location)
+                        stay_anchor = DayAnchor(poi_id=hotel.poi_id,name=hotel.name,address=hotel.address,location=hotel.location)
+                        day.end_anchor = stay_anchor
+                        # 只填时间时起点随住宿更新；用户选定的真实抵达点不动。
+                        if (day.arrival_onward == "hotel_first" and not day.arrival_anchor_locked
+                                and not day.arrival_route_pending):
+                            day.start_anchor = stay_anchor.model_copy()
                     day.hotel_status = "confirmed_location"
                     day.hotel_reason = None
             # A route-provider error must not discard a location verified above.
@@ -874,7 +883,8 @@ async def update_trip_anchors(task_id: str, day_index: int, change: AnchorUpdate
         _route_refresh_busy = False
 
     persisted_fields = {"custom_anchors", "arrival_anchor_locked", "start_anchor", "end_anchor", "hotel", "hotel_status", "hotel_alternatives",
-                        "hotel_reason", "route_legs"}
+                        "hotel_reason", "route_legs", "arrival_onward", "arrival_time", "arrival_period", "arrival_buffer_minutes",
+                        "arrival_route_pending"}
     response_days = []
     for i, day in previous.items():
         days[i] = {**days[i], **day.model_dump(mode="json", include=persisted_fields)}

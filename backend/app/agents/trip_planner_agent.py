@@ -14,14 +14,15 @@ from langgraph.graph import END, START, StateGraph
 
 from ..club.planning_meter import agent_event
 from ..config import get_settings
-from ..models.schemas import Attraction, Budget, DayAnchor, DayPlan, DiningStop, Location, TripPlan
+from ..models.schemas import Attraction, Budget, DayAnchor, DayPlan, DiningStop, Hotel, Location, TripPlan
 from ..services.agent_budget import RunBudget, budget
 from ..services.departure_checklist import normalize_departure_suggestions
 from ..services.amap_service import route_for
 from ..services.qweather import preferred_weather
 from ..services.attraction_research import search_tavily_guides
 from ..services.llm_service import get_llm
-from ..services.place_tools import named_restaurants, nearby
+from ..services.place_tools import lookup_poi, named_restaurants, nearby
+from ..services.arrival_planning import (PERIOD_LABEL, arrival_ready, constrain_arrival_day)
 from ..services.stay_routing import (HOTEL_TYPES, amap, choose_hotel, clean, enrich_routes, km, mode_for,
                                     position, route_stops, same_city, select_taxi, set_amap_photos, should_compare_taxi, transit_departure_slot, verified_poi)
 
@@ -158,7 +159,7 @@ def readable_draft(text):
     return None,rows
 
 
-def salvage_draft(output, prefix, start_date, expected_days):
+def salvage_draft(output, prefix, start_date, expected_days, *, allow_empty=()):
     """只保留归属明确、景点字段完整的日期，不将缺失日期向前错填。"""
     plan,rows=draft_days(output)
     dates=[(date.fromisoformat(start_date)+timedelta(days=i)).isoformat()
@@ -177,23 +178,24 @@ def salvage_draft(output, prefix, start_date, expected_days):
                 prefix is not None and stamp!=dates[i]):
             continue
         stops=row.get("attractions") if "attractions" in row else row.get("spots")
-        if stamp in result or not isinstance(stops,list) or not 1<=len(stops)<=5 or len(read_spots(stops))!=len(stops):
+        empty_arrival = row.get("attractions") == [] and dates.index(stamp) in allow_empty
+        if stamp in result or not isinstance(stops,list) or not (empty_arrival or 1<=len(stops)<=5) or len(read_spots(stops))!=len(stops):
             continue
         result[stamp]=row
     return plan,dates,result
 
 
-def validated_draft(output, expected_days):
+def validated_draft(output, expected_days, *, allow_empty=()):
     """校验天数和每一天的景点，兼容可保守转换的字段别名。"""
     plan,raw=draft_days(output)
     if not isinstance(raw,list) or len(raw)!=expected_days:
         raise DraftOutputError("draft_day_count")
     days=[]
-    for day in raw:
+    for index, day in enumerate(raw):
         if not isinstance(day,dict):
             raise DraftOutputError("draft_day_shape")
         spots=read_spots(day.get("attractions") if "attractions" in day else day.get("spots"))
-        if not spots:
+        if not spots and not (index in allow_empty and day.get("attractions") == []):
             raise DraftOutputError("draft_missing_stops")
         meals=day.get("meals")
         if isinstance(meals,dict):
@@ -453,7 +455,7 @@ class PlannerRun:
         req=state["request"]
         t=monotonic()
         await self.emit("attraction_search","正在搜集目的地攻略…",12)
-        guides,weather,hotels={}, {}, {}
+        guides,weather,hotels,arrivals={}, {}, {}, {}
         dates = {(date.fromisoformat(req.start_date) + timedelta(days=i)).isoformat()
                  for i in range(req.travel_days)}
         for i,stay in enumerate(req.cities):
@@ -473,20 +475,41 @@ class PlannerRun:
             self.resolved_cities[city]=map_city
             if stay.city_adcode:
                 self.city_codes[map_city]=stay.city_adcode
+            arrival = stay.arrival
+            row = None
+            if arrival and arrival.poi_id:
+                row, _ = await lookup_poi(self.client, arrival.poi_id, map_city, city_adcode=stay.city_adcode)
+                if row:
+                    arrivals[i] = row
+            if arrival and arrival.use_as_stay and not stay.booked_hotel.strip():
+                # 只有用户确认才固定住宿；地点暂不可核验时不另推荐一家。
+                if row:
+                    hotels[i] = Hotel(name=clean(row["name"]), address=clean(row.get("address")),
+                                      location=position(row["location"]), poi_id=arrival.poi_id,
+                                      source="manual", type=clean(row.get("type")))
             if stay.booked_hotel.strip():
+                if arrival and stay.booked_hotel_poi_id:
+                    selected, _ = await lookup_poi(self.client, stay.booked_hotel_poi_id, map_city,
+                                                   city_adcode=stay.city_adcode)
+                    if selected:
+                        hotels[i] = Hotel(name=clean(selected["name"]), address=clean(selected.get("address")),
+                                          location=position(selected["location"]), poi_id=stay.booked_hotel_poi_id,
+                                          source="booked", type=clean(selected.get("type")))
+                        continue
                 hotels[i]=await choose_hotel(self.client,map_city,stay.booked_hotel,req.accommodation,"","",
                                               req.transportation,booked_poi_id=stay.booked_hotel_poi_id)
         phase_event("prepare","research","ok" if any(guides.values()) else "partial",t)
-        return {"context":{"guides":guides,"weather":weather,"hotels":hotels},"repairs":0,"notes":[],"tried":[]}
+        return {"context":{"guides":guides,"weather":weather,"hotels":hotels,"arrivals":arrivals},"repairs":0,"notes":[],"tried":[]}
 
     async def recover_draft(self, req, brief, captured, result):
         """先复用完整日期；只补缺失天，整份不可用时才重写。"""
-        original,dates,kept=salvage_draft(result,captured.get("prefix"),req.start_date,req.travel_days)
+        allowed = captured.get("allow_empty_days", set())
+        original,dates,kept=salvage_draft(result,captured.get("prefix"),req.start_date,req.travel_days,allow_empty=allowed)
         combined={k:v for k,v in (original or {}).items() if k in {"overall_suggestions","budget"}}
         missing=[stamp for stamp in dates if stamp not in kept]
         if not missing:
             agent_event("draft","draft_format","ok")
-            return validated_draft(dict(combined,days=[kept[stamp] for stamp in dates]),req.travel_days)
+            return validated_draft(dict(combined,days=[kept[stamp] for stamp in dates]),req.travel_days,allow_empty=allowed)
         if not budget.get().take("model"):
             agent_event("draft","format_recovery","budget")
             raise DraftOutputError("draft_day_count")
@@ -497,6 +520,9 @@ class PlannerRun:
         proof={"form":brief["form"],"weather":brief["weather"],
                "collected_evidence":captured.get("evidence",[]),
                "prior_guides":{city:v[:1100] for city,v in guides.items()}}
+        if "arrival_days" in brief:
+            proof["arrival_days"] = brief["arrival_days"]
+            proof["arrival_rule"] = brief["arrival_rule"]
         if kept:
             proof["dates_to_fill"]=missing
             proof["keep_unchanged"]={stamp:[item["name"] for item in row.get("attractions",row.get("spots",[]))]
@@ -517,7 +543,8 @@ class PlannerRun:
             recovered,_=readable_draft(turn.get("content"))
             if recovered is None:
                 raise DraftOutputError("draft_invalid_json")
-            repaired,repaired_days=validated_draft(recovered,len(missing))
+            repaired,repaired_days=validated_draft(recovered,len(missing),allow_empty={
+                i for i, stamp in enumerate(missing) if dates.index(stamp) in allowed})
             if kept:
                 if [row.get("date") for row,_,_ in repaired_days]!=missing:
                     raise DraftOutputError("draft_day_count")
@@ -526,7 +553,7 @@ class PlannerRun:
                     if key in repaired:
                         combined.setdefault(key,repaired[key])
                 repaired,repaired_days=validated_draft(
-                    dict(combined,days=[kept[stamp] for stamp in dates]),req.travel_days)
+                    dict(combined,days=[kept[stamp] for stamp in dates]),req.travel_days,allow_empty=allowed)
             phase_event("draft","format_recovery","ok",started)
             return repaired,repaired_days
         except DraftOutputError as error:
@@ -543,11 +570,27 @@ class PlannerRun:
         args=req.model_dump(exclude={"user_id"})
         weather_brief={k:[w.model_dump(exclude={"attributions"}) for w in v] for k,v in ctx["weather"].items()}
         brief={"form":args,"public_guides":ctx["guides"],"weather":weather_brief}
-        captured={}
+        arrivals = []
+        day_number = 1
+        for i, stay in enumerate(req.cities):
+            if stay.arrival:
+                a = stay.arrival
+                row = ctx.get("arrivals", {}).get(i, {})
+                arrivals.append({"day":day_number, "place":clean(row.get("name")),
+                                 "time":a.time or PERIOD_LABEL.get(a.period),
+                                 "onward":"先到住宿" if a.onward=="hotel_first" else "直接游玩",
+                                 "stay":ctx["hotels"][i].name if i in ctx["hotels"] else None})
+            day_number += stay.days
+        if arrivals:
+            brief["arrival_days"] = arrivals
+            brief["arrival_rule"] = ("仅这些抵达日从实际抵达地点和时间开始，不排抵达前的游览或餐食；"
+                "先到住宿需预留通勤和手续时间，直接游玩则晚上入住。晚上抵达以晚餐及入住为主，"
+                "允许该日 attractions 为空；未提供准确时刻不编造到达时间，已锁定的预约不更改。")
+        captured={"allow_empty_days":{a["day"]-1 for a in arrivals}}
         result=None
         try:
             result=await self.ask(DRAFT_FORMAT+"\n"+DEPARTURE_FORMAT+"\n"+json.dumps(brief,ensure_ascii=False),req,"draft",2,draft_context=captured)
-            output,raw=validated_draft(result,req.travel_days)
+            output,raw=validated_draft(result,req.travel_days,allow_empty=captured["allow_empty_days"])
         except DraftOutputError as exc:
             agent_event("draft","draft_format",exc.category)
             output,raw=await self.recover_draft(req,brief,captured,result)
@@ -570,9 +613,30 @@ class PlannerRun:
                 if d.hotel:
                     d.hotel=d.hotel.model_copy(deep=True)
                     d.hotel_status="confirmed_location" if d.hotel.location else "unresolved_location"
-                if j==0 and stay.arrival_time:
+                if j == 0 and stay.arrival:
+                    a = stay.arrival
+                    row = ctx.get("arrivals", {}).get(idx)
+                    d.arrival_onward, d.arrival_time, d.arrival_period = a.onward, a.time, a.period
+                    # 抵达点已指定却无法核验时，不回退到虚构的酒店早晨出发。
+                    d.custom_anchors = True
+                    if row:
+                        d.arrival_anchor_locked = True
+                        d.start_anchor = DayAnchor(poi_id=a.poi_id, name=clean(row["name"]),
+                                                   address=clean(row.get("address")),location=position(row["location"]))
+                        d.arrival_buffer_minutes = 15 if re.search(r"火车站|铁路|机场|交通枢纽",clean(row.get("type"))) else 0
+                    elif a.poi_id:
+                        d.arrival_route_pending = True
+                        d.planning_issues.append("抵达地点暂未核验")
+                    if not a.poi_id and a.onward == "direct":
+                        d.arrival_route_pending = True
+                    if a.period:
+                        d.planning_issues.append(f"预计{PERIOD_LABEL[a.period]}抵达，准确时间待确认")
+                    if a.use_as_stay and not d.hotel:
+                        d.hotel_status = "unresolved_location"
+                        d.planning_issues.append("已指定的住宿位置待确认，未另推荐酒店")
+                if j==0 and not stay.arrival and stay.arrival_time:
                     d.arrival_time=stay.arrival_time
-                if j==0 and stay.arrival_station:
+                if j==0 and not stay.arrival and stay.arrival_station:
                     row=await self.poi(map_city,stay.arrival_station)
                     if row and row.get("id"):
                         d.custom_anchors=True
@@ -601,7 +665,7 @@ class PlannerRun:
         groups=[]
         i=0
         for c in req.cities:
-            if not c.booked_hotel.strip():
+            if not c.booked_hotel.strip() and not (c.arrival and c.arrival.use_as_stay):
                 groups.append((list(range(i,i+c.days)),req.accommodation))
             i+=c.days
         try:
@@ -610,6 +674,17 @@ class PlannerRun:
                                    timeout=150 if self.use_meituan else 90)
         except TimeoutError:
             pass
+        # 地图核验后才知道抵达至首站的实际耗时。删减后只重算变动日。
+        for day in (d for d in plan.days if d.arrival_onward):
+            for _ in range(5):
+                removed, changed = constrain_arrival_day(day)
+                if not removed and not changed:
+                    break
+                try:
+                    await asyncio.wait_for(enrich_routes(self.client,[day],req.transportation,
+                                                          preserve_verified=True), timeout=12)
+                except TimeoutError:
+                    break
         pending=[]
         for day in plan.days:
             summary=day_issues(day,req)
@@ -641,6 +716,7 @@ class PlannerRun:
                     "no_driving":req.no_driving,"preferences":req.preferences,
                     "fixed":[a.name for a in before.attractions if a.locked],
                     "issues":day_issues(before,req),
+                    **({"arrival_ready_minutes": arrival_ready(before)[0]} if before.arrival_onward else {}),
                     "stops":[{"name":a.name,"start_time":a.start_time,"visit_duration":a.visit_duration} for a in before.attractions],
                     "legs":[x.model_dump(exclude={"path","steps"}) for x in before.route_legs]},ensure_ascii=False))
         try:
@@ -664,6 +740,11 @@ class PlannerRun:
                 candidate.attractions.append(a)
             await asyncio.wait_for(enrich_routes(self.client,[candidate],req.transportation,preserve_verified=True),timeout=32)
             # 未定位、缺路线、时间冲突优先于总耗时，不用更短的假路线换掉真路线。
+            if candidate.arrival_onward:
+                removed, changed = constrain_arrival_day(candidate)
+                if removed or changed:
+                    await asyncio.wait_for(enrich_routes(self.client,[candidate],req.transportation,
+                                                          preserve_verified=True),timeout=12)
             if score(candidate,req)>=score(before,req):
                 raise ValueError("没有可核验的改进")
             candidate.description="、".join(a.name for a in candidate.attractions)+"，已调整当天时间或顺序。"
@@ -812,13 +893,18 @@ class PlannerRun:
                                 parking.append((day.map_city,point,same))
                         if same:
                             day.parking_hint={"name":same["name"],"address":same["address"],"poi_id":same["id"],"near":first.name}
-                    # 无美食诉求的普通行程，每天仅补查一家，不消耗攻略搜索额度。
+                    reference_windows = meal_windows_after_arrival(day, [
+                        ("午餐",660,810), ("晚餐",1020,1260 if day.arrival_onward else 1200),
+                    ])
+                    # 无美食诉求时仅补查一家；抵达日没有合适餐次就不强推午餐。
                     if not food_intent:
                         def finish_at(spot):
                             return (hhmm(spot.start_time) or 0)+spot.visit_duration
-                        tag,near=next(((name,a) for name,left,right in [("午餐",660,810),("晚餐",1020,1200)]
+                        tag,near=next(((name,a) for name,left,right in reference_windows
                                        for a in verified if left<=finish_at(a)<=right),("午餐",None))
                         if near is None:
+                            if day.arrival_onward:
+                                continue
                             near=min(verified,key=lambda a:abs(finish_at(a)-720))
                         choices,_=await nearby(self.client,day.map_city or day.city,near.location,"food")
                         if choices:
@@ -859,11 +945,12 @@ class PlannerRun:
                                 area_sources[node.poi_id]=rows
                                 scheduled=tag
                                 break
-                    for tag,left,right in [("午餐",660,810),("晚餐",1020,1200)]:
+                    for tag,left,right in reference_windows:
                         if tag==scheduled:
                             continue
                         spot=next((a for a in verified if (t:=hhmm(a.start_time)) is not None and left<=t+a.visit_duration<=right),None)
-                        if spot is None and can_schedule and tag=="晚餐" and verified[-1] is day.attractions[-1]:
+                        if (spot is None and not day.arrival_onward and can_schedule
+                                and tag=="晚餐" and verified[-1] is day.attractions[-1]):
                             spot=verified[-1]
                         if not spot:
                             continue
@@ -966,8 +1053,10 @@ def day_issues(day,req):
     departure=hhmm(day.arrival_time)
     start=hhmm(day.attractions[0].start_time) if day.attractions else None
     to_first=(day.route_legs[0].duration_s or 0) if day.start_anchor and day.route_legs else 0
+    ready = arrival_ready(day)[0] if day.arrival_onward else (
+        departure+int((to_first+59)//60) if departure is not None else None)
     if earlier or any(leg.schedule_conflict for leg in day.route_legs) or (
-            departure is not None and start is not None and departure+int((to_first+59)//60)>start):
+            ready is not None and start is not None and ready>start):
         result.append("schedule_conflict")
     if any("少走" in t or "少步行" in t for t in [*req.preferences,req.free_text_input or ""]):
         if any((l.walking_distance_m or 0)>1100 for l in day.route_legs):
@@ -1014,10 +1103,18 @@ def dining_leg_minutes(leg):
     return ceil(leg.duration_s/60) if leg.status=="verified" and leg.duration_s is not None else None
 
 
+def meal_windows_after_arrival(day, windows):
+    """餐厅查询和试排共用抵达下限；旧行程沿用原餐次。"""
+    ready, _ = arrival_ready(day)
+    if ready is None:
+        return windows
+    return [(meal, max(left, ready), right) for meal, left, right in windows if ready <= right]
+
+
 def dining_windows(day):
     """优先试午餐的两个空档，单独保留一个晚餐试排机会。"""
     windows=[]
-    for meal,left,right in [("午餐",690,825),("晚餐",1050,1245)]:
+    for meal,left,right in meal_windows_after_arrival(day, [("午餐",690,825),("晚餐",1050,1245)]):
         slots=[]
         for i,spot in enumerate(day.attractions):
             if not spot.location_verified or spot.dining:

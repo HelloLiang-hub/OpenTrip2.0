@@ -286,8 +286,8 @@ async function mapPlaceList(path: string, params: object, signal?: AbortSignal):
   }
 }
 
-export const suggestMapPlaces = (city: string, q: string, hotel: boolean, signal?: AbortSignal) =>
-  mapPlaceList('/api/map/places/suggest', {city, q, hotel}, signal)
+export const suggestMapPlaces = (city: string, q: string, hotel: boolean, signal?: AbortSignal, arrival?: boolean, cityAdcode?: string) =>
+  mapPlaceList('/api/map/places/suggest', {city, q, hotel, arrival, city_adcode: cityAdcode}, signal)
 export const getNearbyPlaces = (city: string, location: Location, kind: NearbyKind, signal?: AbortSignal) =>
   mapPlaceList('/api/map/places/nearby', {city, ...location, kind}, signal)
 

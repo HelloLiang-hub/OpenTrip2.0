@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { CloseOutlined, DownOutlined } from '@ant-design/icons-vue'
+import DepartureDatePicker from '@/components/DepartureDatePicker.vue'
 import { clubApi } from '@/services/club'
 
 const categories = {
@@ -29,6 +31,16 @@ const error=ref('')
 const amount=ref('')
 const date=ref('')
 const category=ref<Category>('other')
+const categoryDialog=ref<HTMLDialogElement>()
+const categoryOpen=ref(false)
+function openCategory() {
+  categoryDialog.value?.showModal()
+  categoryOpen.value=!!categoryDialog.value?.open
+}
+function selectCategory(value: Category) {
+  category.value=value
+  categoryDialog.value?.close()
+}
 const note=ref('')
 let requestVersion=0
 
@@ -65,6 +77,7 @@ async function load() {
 // 金额按分提交，避免连续累加小数的误差。
 async function submit() {
   if (!props.planId || saving.value) return
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) { error.value='请选择消费日期。'; return }
   const digits=amount.value.trim().match(/^(\d{1,7})(?:\.(\d{1,2}))?$/)
   const cents=digits ? Number(digits[1])*100+Number((digits[2] ?? '').padEnd(2,'0')) : 0
   if (cents > 99_999_999) { error.value='单笔金额不能超过 999,999.99 元。';return }
@@ -123,11 +136,30 @@ onBeforeUnmount(()=>{requestVersion++})
       <form v-if="open" class="expense-form" @submit.prevent="submit">
         <h3>{{ editing ? '编辑消费' : '新增消费' }}</h3>
         <fieldset :disabled="saving">
-          <label>日期<input type="date" v-model="date" required></label>
-          <label>分类<select v-model="category"><option v-for="(label,key) in categories" :key="key" :value="key">{{ label }}</option></select></label>
+          <DepartureDatePicker v-model="date" class="expense-date" input-id="expense-date" label="日期" :disabled="saving" />
+          <div class="expense-category">
+            <label id="expense-category-label" for="expense-category">分类</label>
+            <button id="expense-category" type="button" class="expense-category-control"
+              aria-haspopup="dialog" :aria-expanded="categoryOpen" aria-controls="expense-categories"
+              aria-labelledby="expense-category-label expense-category-value" @click="openCategory">
+              <span id="expense-category-value">{{ categories[category] }}</span><DownOutlined aria-hidden="true" />
+            </button>
+          </div>
           <label>金额（元）<input v-model="amount" inputmode="decimal" required maxlength="10" placeholder="0.00"></label>
           <label class="expense-note-field">备注（选填）<input v-model="note" maxlength="120" placeholder="例如：机场到酒店"></label>
         </fieldset>
+        <dialog id="expense-categories" ref="categoryDialog" aria-labelledby="expense-categories-title"
+          @close="categoryOpen=false" @click.self="categoryDialog?.close()">
+          <section class="expense-category-panel">
+            <header><h3 id="expense-categories-title">选择分类</h3>
+              <button type="button" aria-label="关闭分类" @click="categoryDialog?.close()"><CloseOutlined /></button>
+            </header>
+            <div class="expense-category-options">
+              <button v-for="(label,key) in categories" :key="key" type="button"
+                :aria-pressed="category === key" @click="selectCategory(key)">{{ label }}</button>
+            </div>
+          </section>
+        </dialog>
         <p v-if="error" class="expense-error" role="alert">{{ error }}</p>
         <div class="expense-actions">
           <button type="button" class="ot-link" :disabled="saving" @click="open=false;error=''">取消</button>
@@ -167,7 +199,22 @@ onBeforeUnmount(()=>{requestVersion++})
 .expense-form h3 {margin:0 0 8px;color:#23445b}
 .expense-form fieldset {border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;min-inline-size:0}
 .expense-form label {display:flex;flex-direction:column;min-inline-size:0;gap:3px;color:#294e65;font-size:13px}
-.expense-form input,.expense-form select {box-sizing:border-box;min-height:44px;width:100%;min-width:0;font-size:16px;color:#17364e;background:#fcfeff;border:1px solid #c8dce8;border-radius:8px;padding:5px 8px}
+.expense-form input,.expense-category-control {box-sizing:border-box;height:44px;width:100%;min-width:0;font-size:16px;color:#17364e;background:#fcfeff;border:1px solid #c8dce8;border-radius:8px;padding:5px 8px}
+.expense-date,.expense-category {min-width:0;display:grid;gap:3px;--trip-field-height:44px}
+.expense-date :deep(label) {color:#294e65;font-size:13px}
+.expense-category-control {display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer}
+.expense-category-control .anticon {flex:none;color:#396689}
+#expense-categories {
+  box-sizing:border-box;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);
+  margin:auto;padding:0;overflow:auto;border:1px solid #cadae8;border-radius:16px;background:#fff;color:#19354f;
+}
+#expense-categories::backdrop {background:#142e4966}
+.expense-category-panel {padding:14px}
+.expense-category-panel header {display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.expense-category-panel header h3 {margin:0}
+.expense-category-panel button {min-height:44px;min-width:44px;border:1px solid #d3e2ed;border-radius:8px;background:#f8fbfd;color:#23445b;font-size:16px;cursor:pointer}
+.expense-category-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.expense-category-options button[aria-pressed=true] {background:#eaf4fc;border-color:#7eaec9;font-weight:650}
 .expense-note-field {grid-column:1/-1}
 .expense-actions,.expense-row-actions {display:flex;justify-content:flex-end;align-items:center;gap:5px 12px;flex-wrap:wrap}
 .expense-actions {margin-top:10px}
@@ -189,7 +236,7 @@ onBeforeUnmount(()=>{requestVersion++})
  .expense-list li {grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
  .expense-row-actions {grid-column:1/-1;margin-top:-6px}
  .expense-form fieldset {grid-template-columns:repeat(2,minmax(0,1fr))}
- .expense-form label:first-child {grid-column:1/-1}
+ .expense-form .expense-date {grid-column:1/-1}
  .expense-actions button,.expense-row-actions button,.expense-summary button {min-height:44px}
 }
 .expense-chart {font-size:13px; color:var(--trip-copy); font-variant-numeric:tabular-nums}

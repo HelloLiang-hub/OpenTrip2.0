@@ -1,10 +1,21 @@
 // 类型定义
 
+export type ArrivalPeriod = 'morning' | 'afternoon' | 'evening'
+export type ArrivalOnward = 'hotel_first' | 'direct'
+export interface ArrivalArrangement {
+  poi_id?: string
+  time?: string
+  period?: ArrivalPeriod
+  onward?: ArrivalOnward
+  use_as_stay?: boolean
+}
+
 export interface CityStay {
   city: string
   days: number
   map_city?: string
   city_adcode?: string
+  arrival?: ArrivalArrangement
   arrival_station?: string
   arrival_time?: string
   booked_hotel?: string
@@ -20,6 +31,9 @@ export interface MapPlace {
   id: string
   name: string
   address: string
+  category?: string
+  typecode?: string
+  stay_candidate?: boolean
   location?: Location | null
   distance_m?: number | null
   avg_spend_cny?: number | null
@@ -136,6 +150,9 @@ export interface DayPlan {
   hotel_alternatives?: Hotel[]
   hotel_reason?: string | null
   custom_anchors?: boolean
+  arrival_onward?: ArrivalOnward | null
+  arrival_time?: string | null
+  arrival_period?: ArrivalPeriod | null
   start_anchor?: DayAnchor | null
   end_anchor?: DayAnchor | null
   route_legs?: RouteLeg[]

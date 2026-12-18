@@ -1,17 +1,17 @@
 <template>
   <div class="ot-departure-field">
-    <label id="departure-label" for="departure-date">出发日期</label>
-    <button id="departure-date" type="button" class="ot-date-control" :class="{ 'is-empty': !date }"
-      aria-labelledby="departure-label departure-value" aria-haspopup="dialog" aria-controls="departure-calendar"
+    <label :id="inputId + '-label'" :for="inputId">{{ label }}</label>
+    <button :id="inputId" type="button" class="ot-date-control" :class="{ 'is-empty': !date }"
+      :aria-labelledby="inputId + '-label ' + inputId + '-value'" aria-haspopup="dialog" :aria-controls="inputId + '-calendar'" :disabled="disabled"
       :aria-expanded="opened" @click="openCalendar">
-      <span id="departure-value">{{ date ? dayjs(date).format('YYYY/MM/DD') : '请选择日期' }}</span>
+      <span :id="inputId + '-value'">{{ date ? dayjs(date).format('YYYY/MM/DD') : '请选择日期' }}</span>
       <CalendarOutlined aria-hidden="true" />
     </button>
-    <dialog id="departure-calendar" ref="dialog" aria-labelledby="departure-calendar-title"
+    <dialog :id="inputId + '-calendar'" ref="dialog" :aria-labelledby="inputId + '-calendar-title'"
       @close="closeCalendar" @click.self="dialog?.close()">
       <section class="calendar-body">
         <div class="calendar-heading">
-          <h2 id="departure-calendar-title">选择出发日期</h2>
+          <h2 :id="inputId + '-calendar-title'">选择{{ label }}</h2>
           <button type="button" aria-label="关闭日历" @click="dialog?.close()"><CloseOutlined /></button>
         </div>
         <div class="calendar-month">
@@ -37,6 +37,9 @@ import { CalendarOutlined, CloseOutlined, LeftOutlined, RightOutlined } from '@a
 import dayjs from 'dayjs'
 import { ref } from 'vue'
 
+withDefaults(defineProps<{inputId?: string; label?: string; disabled?: boolean}>(), {
+  inputId: 'departure-date', label: '出发日期',
+})
 const date = defineModel<string>({ required: true })
 const dialog = ref<HTMLDialogElement | null>(null)
 const opened = ref(false)

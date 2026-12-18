@@ -3,7 +3,18 @@ import asyncio
 import time
 from collections import OrderedDict
 
-from .stay_routing import AMAP_INTERVAL, HOTEL_TYPES, amap, amap_key, clean, number, poi_average_spend, poi_hotel_rating, position, same_city, provider_adcode, km
+from .stay_routing import hotel_poi_in_destination, AMAP_INTERVAL, HOTEL_TYPES, amap, amap_key, clean, number, poi_average_spend, poi_hotel_rating, position, same_city, provider_adcode, km
+
+STAY_TYPE_CODES = frozenset({"100000","100100","100101","100102","100103","100104","100105","100200","100201"})
+STAY_ACCESS_SUFFIXES = ("停车场","停车库","地下车库","入口","出口","大门","大堂","前台","接待处","充电站","公交站","接送点")
+
+def is_stay_place(row):
+    """分类只用于提示住宿；排除附属定位点和虚拟住宿。"""
+    codes = set(clean(row.get("typecode")).split("|"))
+    name = clean(row.get("name"))
+    return bool(codes & STAY_TYPE_CODES and name
+                and not name.rstrip("）)").endswith(STAY_ACCESS_SUFFIXES)
+                and not any(part in name for part in ("-停车场","-大堂","-入口","-出口")))
 
 NEARBY_TYPES = {"transit": "150500|150700", "parking": "150900", "food": "050000", "meal": "050100|050200"}
 _cache = OrderedDict()
@@ -51,16 +62,20 @@ def compact(row):
     return {"id": clean(row.get("id")), "name": clean(row.get("name"))[:160],
             "address": clean(row.get("address"))[:200],
             "category": clean(row.get("type"))[:140],
+            "typecode": clean(row.get("typecode"))[:140],
+            "stay_candidate": is_stay_place(row),
             "location": point.model_dump() if point else None,
             "distance_m": number(row.get("distance"))}
 
 
-async def suggestions(client, city, query, hotel):
+async def suggestions(client, city, query, hotel, *, arrival=False, city_adcode=None):
     def options(rows, *, show_spend=False):
         results, seen = [], set()
         for row in rows:
             candidate = compact(row)
             if not candidate["id"] or not candidate["name"] or candidate["id"] in seen:
+                continue
+            if arrival and (not candidate["location"] or not hotel_poi_in_destination(city, row, city_adcode)):
                 continue
             provider_city = clean(row.get("cityname"))
             if show_spend and provider_city and not same_city(city, provider_city):
@@ -75,6 +90,10 @@ async def suggestions(client, city, query, hotel):
         return results[:6]
 
     params = dict(city=city, citylimit="true", datatype="poi", keywords=query)
+    if arrival:
+        data, issue = await _read(client, "/v3/place/text", city=city_adcode or city, citylimit="true",
+                                  keywords=query, page=1, offset=10, extensions="base")
+        return options(_rows(data, "pois")), issue
     if hotel:
         data, issue = await _read(client, "/v3/place/text", city=city, citylimit="true", keywords=query,
                                   types=HOTEL_TYPES, extensions="all", page=1, offset=8)
@@ -86,11 +105,11 @@ async def suggestions(client, city, query, hotel):
     return options(_rows(data, "tips")), issue
 
 
-async def lookup_poi(client, poi_id, city, *, hotel=False):
+async def lookup_poi(client, poi_id, city, *, hotel=False, city_adcode=None):
     data, issue = await _read(client, "/v3/place/detail", id=poi_id, extensions="all")
     for row in _rows(data, "pois"):
         if (clean(row.get("id")) != poi_id or not clean(row.get("name")) or not position(row.get("location"))
-                or not same_city(city, clean(row.get("cityname")) or clean(row.get("pname")))):
+                or not hotel_poi_in_destination(city, row, city_adcode)):
             continue
         if hotel and not any(t.startswith("10") for t in clean(row.get("typecode")).split("|")):
             continue

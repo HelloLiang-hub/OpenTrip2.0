@@ -97,18 +97,18 @@
               <p v-if="!tripPlan.days.length" class="ot-x-empty-text">暂无行程。</p>
             </div>
           </section>
-          <div v-if="tripPlan.agent_changes?.length || bookingReminder || tripPlan.overall_suggestions" class="book-notes">
+          <div v-if="tripPlan.agent_changes?.length || bookingReminder || tripPlan.overall_suggestions || planId" class="book-notes">
             <aside v-if="tripPlan.agent_changes?.length" class="ot-over-note"><div class="ot-check"><h3>本次规划已调整</h3><p v-for="change in tripPlan.agent_changes" :key="change">{{ change }}</p></div></aside>
-            <aside v-if="bookingReminder || tripPlan.overall_suggestions" class="ot-over-note">
-              <div class="ot-check" :class="{ 'ot-trip-notes': !bookingReminder }">
-                <span v-if="bookingReminder" class="ot-warn">预约</span>
-                <h3>{{ bookingReminder?.spot.name || '旅行备注' }}</h3>
-                <p>{{ bookingReminder ? (bookingReminder.spot.reservation_tips || '请在出发前核对景点开放时间和当天交通安排。') : tripPlan.overall_suggestions }}</p>
-                <button v-if="bookingReminder" class="ot-link" type="button" @click="openReminder">查看第 {{ bookingReminder.index+1 }} 天 ›</button>
+            <aside v-if="bookingReminder" class="ot-over-note">
+              <div class="ot-check">
+                <span class="ot-warn">预约</span>
+                <h3>{{ bookingReminder.spot.name }}</h3>
+                <p>{{ bookingReminder.spot.reservation_tips || '请在出发前核对景点开放时间和当天交通安排。' }}</p>
+                <button class="ot-link" type="button" @click="openReminder">查看第 {{ bookingReminder.index+1 }} 天 ›</button>
               </div>
-              <div v-if="bookingReminder && tripPlan.overall_suggestions" class="ot-check ot-trip-notes">
-                <h3>旅行备注</h3><p>{{ tripPlan.overall_suggestions }}</p>
-              </div>
+            </aside>
+            <aside v-if="planId || tripPlan.overall_suggestions" class="ot-over-note">
+              <TripNotes :key="planId" :plan-id="planId" :notes="tripPlan.overall_suggestions || ''" @saved="saveNotesLocally" />
             </aside>
           </div>
         </div>
@@ -334,6 +334,7 @@
 </template>
 
 <script setup lang="ts">
+import { arrivalViaHotel, arrivalPeriodText } from '@/content/arrivalRoute'
 import TravelIcon from '@/components/TravelIcon.vue'
 import { ReadOutlined, EnvironmentOutlined, CloudOutlined, CheckSquareOutlined, WalletOutlined, DownloadOutlined, LeftOutlined, ArrowRightOutlined, DownOutlined } from '@ant-design/icons-vue'
 import { computed, defineAsyncComponent, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
@@ -346,6 +347,7 @@ import OpenTripHeader from '@/components/OpenTripHeader.vue'
 import RoadbookCover from '@/components/RoadbookCover.vue'
 import { RightOutlined, ExpandOutlined, CompressOutlined, AimOutlined } from '@ant-design/icons-vue'
 import RoadbookExport from '@/components/RoadbookExport.vue'
+import TripNotes from '@/components/TripNotes.vue'
 import TripPanel from '@/components/TripPanel.vue'
 import TripStory from '@/components/TripStory.vue'
 import MeituanBookingLink from '@/components/MeituanBookingLink.vue'
@@ -380,6 +382,11 @@ const route = useRoute()
 const { t, locale: localeTag } = useI18n()
 const tripPlan = ref<TripPlan | null>(null)
 const planId = ref('')
+function saveNotesLocally(text: string) {
+  if (!tripPlan.value) return
+  tripPlan.value.overall_suggestions=text
+  try { sessionStorage.setItem('tripPlan',JSON.stringify(tripPlan.value)) } catch { /* 不影响已保存的内容。 */ }
+}
 const activeSection = ref('overview')
 const roadbookExport = ref<InstanceType<typeof RoadbookExport> | null>(null)
 const chatPanel = ref<InstanceType<typeof AIChat> | null>(null)
@@ -510,8 +517,13 @@ const mapStops = computed(() => {
   if (!day) return []
   const stops: { name: string; note: string; location?: Attraction['location']; locationMatch?: Attraction['location_match']; locationIssue?: MapIssue | null; matchedName?: string | null; attractionIndex?: number; hotel?: boolean; anchor?: 'start' | 'end' }[] = day.attractions.map((s, attractionIndex)=>({name:s.name, note:[s.start_time, s.visit_duration ? '停留 '+s.visit_duration+' 分钟' : ''].filter(Boolean).join(' · '),location:s.location_verified===true ? s.location : undefined, locationMatch:s.location_match, locationIssue:s.location_issue, matchedName:s.amap_poi_name, attractionIndex}))
   if (day.custom_anchors) {
-    if (day.start_anchor) stops.unshift({name:day.start_anchor.name,note:'自定义起点',location:day.start_anchor.location,anchor:'start'})
-    if (day.end_anchor) stops.push({name:day.end_anchor.name,note:'自定义终点',location:day.end_anchor.location,anchor:'end'})
+    if (day.start_anchor) stops.unshift({name:day.start_anchor.name,note:day.arrival_onward
+      ? [day.arrival_time || (day.arrival_period && arrivalPeriodText[day.arrival_period]), '抵达'].filter(Boolean).join(' · ')
+      : '自定义起点',location:day.start_anchor.location,anchor:'start'})
+    const via = arrivalViaHotel(day)
+    if (via && day.attractions.length) stops.splice(1, 0, {name:via.name,note:'先到住宿',location:via.location,hotel:true})
+    if (day.end_anchor && !(day.arrival_onward && !day.attractions.length && day.start_anchor?.poi_id === day.end_anchor.poi_id))
+      stops.push({name:day.end_anchor.name,note:day.arrival_onward ? '当晚住宿' : '自定义终点',location:day.end_anchor.location,anchor:'end'})
   } else if (day.hotel) {
     if (!day.is_transfer_day) stops.unshift({name:day.hotel.name,note:'住宿地出发',location:day.hotel.location,hotel:true})
     stops.push({name:day.hotel.name,note:'当晚住宿',location:day.hotel.location,hotel:true})
@@ -530,12 +542,12 @@ const sameReturningHotel = (i: number) => {
   const stops = mapStops.value
   return i > 0 && !!stops[0]?.hotel && !!stops[i]?.hotel && stops[0].name === stops[i].name
 }
-const hotelStopLabel = (i: number) => i === 0 && !activeDay.value?.is_transfer_day
+const hotelStopLabel = (i: number) => mapStops.value[i]?.note === '先到住宿' ? '先到住宿' : i === 0 && !activeDay.value?.is_transfer_day
   ? '酒店出发' : sameReturningHotel(i) ? '返回酒店' : '入住酒店'
 const stopTitle = (i: number) => {
   const stop = mapStops.value[i]
   if (!stop) return ''
-  return stop.anchor === 'start' ? '出发：' + stop.name
+  return stop.anchor === 'start' ? (activeDay.value?.arrival_onward ? '抵达：' : '出发：') + stop.name
     : stop.anchor === 'end' ? '结束：' + stop.name : stop.hotel ? hotelStopLabel(i) : stop.name
 }
 const sketchPoints = computed(() => mapStops.value.flatMap((stop,index)=>stop.location
@@ -583,9 +595,7 @@ const markStop = (i: number) => {
   if (!mapStops.value[i]) return
   activePin.value = i
 }
-const anchorStartOffset = () => (activeDay.value?.custom_anchors ? !!activeDay.value.start_anchor
-  : !!activeDay.value?.hotel && !activeDay.value.is_transfer_day) ? 1 : 0
-const markerStopIndex = (i: number) => i + anchorStartOffset()
+const markerStopIndex = (i: number) => mapStops.value.findIndex(stop => stop.attractionIndex === i)
 const focusStop = (i: number) => {
   markStop(i)
   if (mapProviderType.value === 'amap' && map) updateAmapFocus(true)
@@ -717,7 +727,8 @@ async function commitAnchors(mode: 'hotel' | 'custom' | 'default' = anchorMode.v
       const target = plan.days[index]
       if (!target) continue
       Object.assign(target, {hotel: day.hotel, hotel_status: day.hotel_status, hotel_reason: day.hotel_reason,
-        hotel_alternatives: day.hotel_alternatives, custom_anchors: day.custom_anchors, start_anchor: day.start_anchor, end_anchor: day.end_anchor, route_legs: day.route_legs})
+        hotel_alternatives: day.hotel_alternatives, custom_anchors: day.custom_anchors, start_anchor: day.start_anchor, end_anchor: day.end_anchor,
+        arrival_onward: day.arrival_onward, arrival_time: day.arrival_time, arrival_period: day.arrival_period, route_legs: day.route_legs})
     }
     if (result.budget) plan.budget = result.budget
     sessionStorage.setItem('tripPlan', JSON.stringify(plan))

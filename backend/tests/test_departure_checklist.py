@@ -72,7 +72,45 @@ def test_checklist_requires_owner_and_tracks_trip_deletion(tmp_path,monkeypatch)
     first=owner.get(PATH).json()["items"][0]["id"]
     assert browser("other").patch(f"{PATH}/{first}",json={"checked":True}).status_code==404
     assert owner.patch(f"{PATH}/{first}",json={"checked":True}).status_code==200
+    item = {"group": "essentials", "title": "自定义待办"}
+    assert browser("other").post(PATH, json=item).status_code == 404
+    assert browser("other").put(f"{PATH}/{first}", json=item).status_code == 404
+    assert browser("other").delete(f"{PATH}/{first}").status_code == 404
+    assert owner.post(PATH, json=item).status_code == 200
     with club.connection(True) as con:
         con.execute("DELETE FROM trips WHERE id='ready'")
         assert con.execute("SELECT COUNT(*) FROM trip_departure_checks").fetchone()[0]==0
+        assert con.execute("SELECT COUNT(*) FROM trip_departure_items").fetchone()[0]==0
     assert owner.get(PATH).status_code==404
+
+
+def test_checklist_crud_preserves_checks_and_prevents_regenerating_removed_items(tmp_path, monkeypatch):
+    monkeypatch.setattr(club, "ENABLED", False)
+    monkeypatch.setattr(trip, "_TASKS_DATA_DIR", tmp_path)
+    task = {"status": "completed", "result": {"data": PLAN}}
+    monkeypatch.setattr(trip, "_tasks", {"ready": task})
+    client = TestClient(app)
+    generated = client.get(PATH).json()["items"]
+    first = generated[0]["id"]
+    assert client.patch(f"{PATH}/{first}", json={"checked": True}).status_code == 200
+
+    content = {"title": " 备用充电线 ", "detail": " 放到日用包 ", "group": "on_the_road"}
+    changed = client.put(f"{PATH}/{first}", json=content).json()["items"][0]
+    assert changed == {"id": first, "title": "备用充电线", "detail": "放到日用包",
+                       "group": "on_the_road", "checked": True}
+    new_content = {"title": "提早出门", "detail": "", "group": "documents"}
+    created = client.post(PATH, json=new_content).json()["items"][-1]
+    assert created["title"] == "提早出门" and not created["checked"]
+    assert client.patch(f"{PATH}/{created['id']}", json={"checked": True}).status_code == 200
+    assert TestClient(app).get(PATH).json()["items"][-1]["checked"] is True
+
+    assert client.post(PATH, json={**new_content, "title": " \t "}).status_code == 422
+    assert client.post(PATH, json={**new_content, "group": "invalid"}).status_code == 422
+    assert client.delete(f"{PATH}/{first}").status_code == 200
+    assert client.patch(f"{PATH}/{first}", json={"checked": True}).status_code == 404
+    assert client.put(f"{PATH}/{first}", json=content).status_code == 404
+    assert client.delete(f"{PATH}/{created['id']}").status_code == 200
+    for item in client.get(PATH).json()["items"]:
+        assert client.delete(f"{PATH}/{item['id']}").status_code == 200
+    assert TestClient(app).get(PATH).json()["items"] == []
+    assert task["result"]["data"] == PLAN

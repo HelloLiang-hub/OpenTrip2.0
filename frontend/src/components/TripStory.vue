@@ -6,6 +6,7 @@ import MeituanBookingLink from '@/components/MeituanBookingLink.vue'
 import SpotPhotoStack from '@/components/SpotPhotoStack.vue'
 import SpotGuideText from '@/components/SpotGuideText.vue'
 import { spotPhotoChoices } from '@/content/spotPhotoChoices'
+import { arrivalViaHotel, arrivalPeriodText } from '@/content/arrivalRoute'
 import { routeModeText, taxiEstimateText } from '@/content/routeModeText'
 const props = defineProps<{ day: DayPlan; city?: string; mapLinkPrefix?: string; photos: (spot: Attraction, index: number, city: string)=>string }>()
 const emit = defineEmits<{ map: [target: number | 'end', event: MouseEvent]; hotel: [item: {poi_id:string;name:string}, event:MouseEvent] }>()
@@ -24,7 +25,10 @@ const legBetween = (origin: string | undefined, destination: string | undefined,
   return ordered?.origin === origin && ordered.destination === destination ? ordered
     : stopLegs.value.find(leg => leg.origin === origin && leg.destination === destination)
 }
-const morningLeg = computed(() => legBetween(startName.value, props.day.attractions[0]?.name, 0))
+const viaHotel = computed(() => props.day.attractions.length ? arrivalViaHotel(props.day) : undefined)
+const morningLeg = computed(() => legBetween(startName.value,
+  viaHotel.value?.name || props.day.attractions[0]?.name || (props.day.arrival_onward ? endName.value : undefined), 0))
+const hotelToFirst = computed(() => legBetween(viaHotel.value?.name, props.day.attractions[0]?.name, 1))
 const outboundLegs = computed(() => props.day.attractions.map((spot, index) =>
   legBetween(spot.name, props.day.attractions[index+1]?.name || endName.value, index + (startName.value ? 1 : 0))))
 const minutes = (seconds: number) => Math.ceil(seconds / 60)
@@ -78,13 +82,25 @@ const galleries = computed(() => props.day.attractions.map((spot,index) =>
     </details>
   </div>
   <p v-else-if="!day.hotel && day.hotel_status && !day.custom_anchors" class="ot-stay">酒店待确认</p>
-  <p v-if="day.custom_anchors && (day.start_anchor || day.end_anchor)" class="ot-stay">起点 · <b>{{ day.start_anchor?.name || day.attractions[0]?.name || '未设置' }}</b>　终点 · <b>{{ day.end_anchor?.name || day.attractions[day.attractions.length - 1]?.name || '未设置' }}</b></p>
+  <p v-if="day.arrival_onward" class="ot-stay">
+    抵达<span v-if="day.arrival_time || day.arrival_period"> · {{ day.arrival_time || (day.arrival_period && arrivalPeriodText[day.arrival_period]) }}</span>
+    <b v-if="day.start_anchor"> · {{ day.start_anchor.name }}</b>
+    <span> · {{ day.arrival_onward === 'hotel_first' ? '先到住宿' : '直接去玩' }}</span>
+    <template v-if="day.end_anchor"> · 当晚住宿：<b>{{ day.end_anchor.name }}</b></template>
+  </p>
+  <p v-else-if="day.custom_anchors && (day.start_anchor || day.end_anchor)" class="ot-stay">起点 · <b>{{ day.start_anchor?.name || day.attractions[0]?.name || '未设置' }}</b>　终点 · <b>{{ day.end_anchor?.name || day.attractions[day.attractions.length - 1]?.name || '未设置' }}</b></p>
   <div v-if="morningLeg" class="ot-x-transfer ot-morning-leg">
     <div><strong>{{ morningLeg.origin }} → {{ morningLeg.destination }}</strong>
       <span><TravelIcon :kind="morningLeg.mode" /> {{ routeModeText(morningLeg) }} · {{ morningLeg.status === 'verified' && morningLeg.duration_s != null ? '约 ' + minutes(morningLeg.duration_s) + ' 分钟' : '暂无已核验路线' }}</span>
       <span class="trip-fare" v-if="taxiEstimateText(morningLeg)" title="高德估算，非实时下单价">{{ taxiEstimateText(morningLeg) }}</span>
       <span v-if="morningLeg.schedule_conflict" class="ot-leg-caution">时间偏紧</span></div>
     <button type="button" class="ot-link ot-map-jump" :id="mapLinkPrefix && mapLinkPrefix+'-departure'" @click="emit('map', 0, $event)">查看路线</button>
+  </div>
+  <div v-if="hotelToFirst" class="ot-x-transfer ot-morning-leg">
+    <div><strong>{{ hotelToFirst.origin }} → {{ hotelToFirst.destination }}</strong>
+      <span>{{ routeModeText(hotelToFirst) }} · {{ hotelToFirst.status === 'verified' && hotelToFirst.duration_s != null
+        ? '约 ' + minutes(hotelToFirst.duration_s) + ' 分钟' : '暂无已核验路线' }}</span></div>
+    <button type="button" class="ot-link ot-map-jump" @click="emit('map', 0, $event)">查看路线</button>
   </div>
   <ol v-if="day.attractions.length" class="ot-x-story">
     <li v-for="(spot, index) in day.attractions" :key="index" class="ot-x-stop">

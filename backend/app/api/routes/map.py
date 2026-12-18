@@ -209,9 +209,12 @@ def place_error(issue):
 
 @router.get("/places/suggest", summary="按城市联想酒店或景点")
 async def suggest_map_places(city: str = Query(min_length=1, max_length=60),
-                             q: str = Query(min_length=2, max_length=80), hotel: bool = False):
+                             q: str = Query(min_length=2, max_length=80), hotel: bool = False,
+                             arrival: bool = False, city_adcode: str | None = Query(default=None,pattern=r"^[0-9]{6}$")):
     async with httpx.AsyncClient(timeout=5.0) as client:
-        items, issue = await place_tools.suggestions(client, city.strip(), q.strip(), hotel)
+        items, issue = await (place_tools.suggestions(client, city.strip(), q.strip(), hotel,
+                                                      arrival=True, city_adcode=city_adcode) if arrival
+                              else place_tools.suggestions(client, city.strip(), q.strip(), hotel))
     place_error(issue)
     return {"items": items}
 

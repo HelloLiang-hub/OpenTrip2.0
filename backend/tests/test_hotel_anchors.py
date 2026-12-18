@@ -7,9 +7,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
-from app.models.schemas import Attraction, DayPlan, Location, RouteLeg
+from app.models.schemas import Attraction, DayAnchor, DayPlan, Hotel, Location, RouteLeg
 from app.services import stay_routing as routing
 
 
@@ -136,3 +137,44 @@ def test_average_spend_is_optional_and_not_a_room_price():
     assert routing.poi_average_spend({"biz_ext":{"cost":"145.50"}}) == 145.5
     for bad in (None, [], -1, 0, "NaN", "188元起", True):
         assert routing.poi_average_spend({"biz_ext":{"cost":bad}}) is None
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_arrival_route_switch_hotel_keeps_only_explicit_start(explicit):
+    from app.api.main import app
+    from app.api.routes import trip
+
+    day = new_day(0)
+    old = DayAnchor(poi_id="old",name="原住宿",location=Location(longitude=114.3,latitude=30))
+    station = DayAnchor(poi_id="station",name="火车站",location=Location(longitude=114.4,latitude=30))
+    day.hotel = Hotel(name=old.name,poi_id=old.poi_id,location=old.location)
+    day.custom_anchors = True
+    day.arrival_onward, day.arrival_time = "hotel_first", "15:00"
+    day.arrival_anchor_locked = explicit
+    day.start_anchor, day.end_anchor = (station if explicit else old), old
+    expected = {"0": [[spot.name,spot.address,"",str(spot.visit_duration)] for spot in day.attractions]}
+
+    def respond(req):
+        if req.url.path.endswith("/place/detail"):
+            return httpx.Response(200,json={"status":"1","pois":[candidate("new")]})
+        return path_response(req)
+
+    transport = httpx.MockTransport(respond)
+    async_client = httpx.AsyncClient
+    with (TemporaryDirectory() as temp, patch.object(trip, "_TASKS_DATA_DIR", Path(temp)),
+          patch.object(trip, "_tasks", {}), patch.object(routing, "AMAP_INTERVAL", 0),
+          patch.object(routing, "get_settings", lambda: SimpleNamespace(vite_amap_web_key="synthetic")),
+          patch.object(trip.httpx, "AsyncClient", lambda **kw: async_client(transport=transport, **kw)),
+          TestClient(app) as client):
+        task = trip._create_task_state("fixture")
+        task.update(status="completed", result={"success":True,"data":{"city":day.city,"days":[day.model_dump(mode="json")]}})
+        trip._tasks["fixture"] = task
+        r = client.put("/api/trip/status/fixture/anchors/0",json={"mode":"hotel","hotel_id":"new","expected":expected})
+        assert r.status_code == 200, r.text
+        fixed = r.json()["days"][0]["day"]
+        assert fixed["end_anchor"]["poi_id"] == "new"
+        assert fixed["start_anchor"]["poi_id"] == ("station" if explicit else "new")
+        assert fixed["arrival_time"] == "15:00"
+        assert fixed["route_legs"][0]["status"] == "verified"
+        assert fixed["route_legs"][0]["destination"] == ("酒店new" if explicit else day.attractions[0].name)
+        assert all("原住宿" not in (leg["origin"],leg["destination"]) for leg in fixed["route_legs"])

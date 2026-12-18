@@ -27,8 +27,8 @@
                   <div class="ot-trip-field ot-city-field">
                     <label :for="'city-' + item.key">目的地</label>
                     <CityPicker :input-id="'city-' + item.key" :selected="item.destination"
-                      @clear="item.destination = undefined; clearConfirmedHotel(item)"
-                      @select="item.destination = $event" />
+                      @clear="item.destination = undefined; clearDestinationPlaces(item)"
+                      @select="chooseDestination(item, $event)" />
                   </div>
                   <DepartureDatePicker v-if="index === 0" v-model="formData.start_date" class="ot-trip-field" />
                   <div class="ot-trip-field ot-days-field">
@@ -40,17 +40,44 @@
                     </div>
                   </div>
                 </div>
-                <details class="ot-booking-row" :open="wideAtStart">
-                  <summary>住宿安排 <small>{{ item.booked_hotel || '已订酒店可填写' }}</small><DownOutlined /></summary>
-                  <PlacePicker :input-id="'booked-hotel-' + item.key" :city="item.destination?.name || ''" hotel
-                    :model-value="item.booked_hotel || ''" :selected-id="item.booked_hotel_poi_id"
-                    @update:model-value="item.booked_hotel = $event; item.booked_hotel_poi_id = undefined"
-                    @select="item.booked_hotel = $event.name; item.booked_hotel_poi_id = $event.id" />
+                <details class="ot-agent-constraints ot-arrival" :id="'arrival-' + item.key">
+                  <summary>抵达安排 <small>{{ item.arrivalPlace?.name || item.arrival_time || periodLabel(item.arrivalPeriod) || '选填' }}</small><DownOutlined /></summary>
+                  <section class="ot-arrival-fields">
+                    <PlacePicker :input-id="'arrival-place-' + item.key" :city="item.destination?.name || ''"
+                      :city-adcode="item.destination?.adcode" label="到达地点" arrival :disabled="!item.destination"
+                      :model-value="item.arrivalQuery || ''" :selected-id="item.arrivalPlace?.id"
+                      @update:model-value="editArrivalPlace(item, $event)" @select="pickArrivalPlace(item, $event)" />
+                    <small v-if="item.arrivalPlace?.address" class="ot-form-hint">{{ item.arrivalPlace.address }}</small>
+                    <label v-if="item.arrivalPlace?.stay_candidate" class="ot-constraint-check">
+                      <input type="checkbox" v-model="item.arrivalAsStay"> 将此地点设为本次住宿
+                    </label>
+                    <div class="ot-arrival-timing">
+                      <label>大概时段
+                        <select :value="item.arrivalPeriod || ''" @change="changeArrivalPeriod(item, $event)">
+                          <option value="">不指定</option><option value="morning">上午</option>
+                          <option value="afternoon">下午</option><option value="evening">晚上</option>
+                        </select>
+                      </label>
+                      <TripTimePicker :input-id="'arrival-time-' + item.key" label="或填写准确时间"
+                        :model-value="item.arrival_time || ''" @update:model-value="changeArrivalTime(item, $event)" />
+                    </div>
+                    <label>抵达后去哪
+                      <select :value="item.arrivalOnward || 'hotel_first'" @change="item.arrivalOnward = ($event.target as HTMLSelectElement).value as ArrivalOnward">
+                        <option value="hotel_first">先去酒店（默认）</option>
+                        <option value="direct">直接去玩</option>
+                      </select>
+                    </label>
+                  </section>
                 </details>
-                <details v-if="index > 0" class="ot-agent-constraints">
-                  <summary>到站信息 <small>{{ item.arrival_station || item.arrival_time || '选填' }}</small><DownOutlined /></summary>
-                  <div><label>到站地点 <input v-model.trim="item.arrival_station" maxlength="100" placeholder="如：青岛站"></label>
-                  <label>到站时间 <input v-model="item.arrival_time" type="time"></label></div>
+                <button v-if="item.arrivalAsStay" type="button" disabled class="ot-booking-row ot-stay-locked">
+                  指定住宿 <small>{{ item.arrivalPlace?.name }}</small><LockOutlined aria-hidden="true" />
+                </button>
+                <details v-else class="ot-booking-row">
+                  <summary>指定住宿 <small>{{ item.booked_hotel || '选填' }}</small><DownOutlined /></summary>
+                  <PlacePicker :input-id="'booked-hotel-' + item.key" :city="item.destination?.name || ''" label="住宿地点" hotel :disabled="!item.destination"
+                    :model-value="item.booked_hotel || ''" :selected-id="item.booked_hotel_poi_id"
+                    @update:model-value="updateStayText(item, $event)"
+                    @select="pickStay(item, $event)" />
                 </details>
               </div>
               <button v-if="formData.cities.length < MAX_DESTINATIONS" class="ot-add-city" type="button" :disabled="totalDays >= MAX_TRIP_DAYS" @click="addCity">
@@ -64,7 +91,7 @@
                 <div v-for="(row, i) in fixedStops" :key="i" class="ot-fixed-row">
                   <label>必去景点 <input v-model.trim="row.name" maxlength="90" placeholder="如：栈桥"></label>
                   <label>第几天 <input v-model.number="row.day" type="number" min="1" :max="totalDays" placeholder="不限"></label>
-                  <label>预约时间 <input v-model="row.time" type="time"></label>
+                  <TripTimePicker :input-id="'fixed-time-' + i" label="预约时间" v-model="row.time" />
                   <button class="ot-lite" type="button" @click="fixedStops.splice(i,1)">移除</button>
                 </div>
                 <button v-if="fixedStops.length < 12" class="ot-lite" type="button" @click="fixedStops.push({name:'',day:'',time:''})">＋ 添加必去景点</button>
@@ -142,12 +169,17 @@ import { getCurrentLocale } from '@/i18n'
 import OpenTripHeader from '@/components/OpenTripHeader.vue'
 import PlacePicker from '@/components/PlacePicker.vue'
 import CityPicker from '@/components/CityPicker.vue'
+import { LockOutlined } from '@ant-design/icons-vue'
+import TripTimePicker from '@/components/TripTimePicker.vue'
 import DepartureDatePicker from '@/components/DepartureDatePicker.vue'
 import PlanningProgress from '@/components/PlanningProgress.vue'
-import type { TripFormData, TripProgressCity, TripTaskStage, TripHistoryItem, CityStay, DestinationCity } from '@/types'
+import type { TripFormData, TripProgressCity, TripTaskStage, TripHistoryItem, CityStay, DestinationCity, MapPlace, ArrivalOnward, ArrivalPeriod } from '@/types'
 import dayjs from 'dayjs'
 
-type FormCity = Omit<CityStay, 'city' | 'map_city' | 'city_adcode'> & { key: number; destination?: DestinationCity }
+type FormCity = Omit<CityStay, 'city' | 'map_city' | 'city_adcode'> & {
+  key: number; destination?: DestinationCity; arrivalPlace?: MapPlace; arrivalQuery?: string
+  arrivalAsStay?: boolean; arrivalOnward?: ArrivalOnward; arrivalPeriod?: ArrivalPeriod
+}
 
 type LandingFormData = {
   cities: FormCity[]
@@ -158,7 +190,6 @@ type LandingFormData = {
   free_text_input: string
 }
 
-const wideAtStart = window.matchMedia('(min-width: 960px)').matches
 const router = useRouter()
 const { t } = useI18n()
 
@@ -224,11 +255,46 @@ const computedEndDate = computed(() => {
   return dayjs(formData.start_date).add(totalDays.value - 1, 'day')
 })
 
-const clearConfirmedHotel = (item: FormCity) => {
-  if (!item.booked_hotel_poi_id) return
-  item.booked_hotel = ''
-  item.booked_hotel_poi_id = undefined
+// 切换城市时，不将上一城的地点和抵达约束带进来。
+function clearDestinationPlaces(item: FormCity) {
+  Object.assign(item, { booked_hotel: '', booked_hotel_poi_id: undefined,
+    arrivalQuery: '', arrivalPlace: undefined, arrivalAsStay: false,
+    arrival_time: '', arrivalPeriod: undefined, arrivalOnward: 'hotel_first' })
 }
+function chooseDestination(item: FormCity, destination: DestinationCity) {
+  if (item.destination && item.destination.adcode !== destination.adcode) clearDestinationPlaces(item)
+  item.destination = destination
+}
+function editArrivalPlace(item: FormCity, value: string) {
+  item.arrivalQuery = value
+  item.arrivalPlace = undefined
+  item.arrivalAsStay = false
+}
+function pickArrivalPlace(item: FormCity, place: MapPlace) {
+  item.arrivalPlace = place
+  item.arrivalQuery = place.name
+  item.arrivalAsStay = place.stay_candidate === true
+}
+function updateStayText(item: FormCity, value: string) {
+  item.booked_hotel = value
+  item.booked_hotel_poi_id = undefined
+  if (value.trim()) item.arrivalAsStay = false
+}
+function pickStay(item: FormCity, place: MapPlace) {
+  updateStayText(item, place.name)
+  item.booked_hotel_poi_id = place.id
+}
+function changeArrivalTime(item: FormCity, value: string) {
+  item.arrival_time = value
+  if (item.arrival_time) item.arrivalPeriod = undefined
+}
+function changeArrivalPeriod(item: FormCity, event: Event) {
+  item.arrivalPeriod = (event.target as HTMLSelectElement).value as ArrivalPeriod || undefined
+  if (item.arrivalPeriod) item.arrival_time = ''
+}
+const periodLabel = (period?: ArrivalPeriod) => period ? {
+  morning:'上午', afternoon:'下午', evening:'晚上',
+}[period] : ''
 
 const stepDays = (item: FormCity, delta: number) => {
   item.days = Math.min(maxStayDays(item), Math.max(1, Math.round(stayDays(item)) + delta))
@@ -345,6 +411,13 @@ const handleSubmit = async () => {
     return
   }
 
+  const unselectedArrival = validCities.find(cs => cs.arrivalQuery?.trim() && !cs.arrivalPlace)
+  if (unselectedArrival) {
+    document.getElementById('arrival-' + unselectedArrival.key)?.setAttribute('open', '')
+    document.getElementById('arrival-place-' + unselectedArrival.key)?.focus()
+    message.warning('请从候选中选择到达地点，或清空地点只填时间。')
+    return
+  }
   if (fixedStops.value.some(x=>x.name && x.time && !x.day)) { message.warning('请为有预约时间的景点指定第几天'); return }
   loading.value = true
   loadingProgress.value = 0
@@ -358,7 +431,16 @@ const handleSubmit = async () => {
     sessionStorage.removeItem('graphData')
     sessionStorage.removeItem('planId')
 
-    const citiesPayload: CityStay[] = validCities.map(cs => ({ city: cs.destination!.name, city_adcode: cs.destination!.adcode, days: cs.days || 1, booked_hotel: cs.booked_hotel?.trim() || '', booked_hotel_poi_id: cs.booked_hotel_poi_id, arrival_station:cs.arrival_station || undefined, arrival_time:cs.arrival_time || undefined }))
+    const citiesPayload: CityStay[] = validCities.map(cs => ({
+      city: cs.destination!.name, city_adcode: cs.destination!.adcode, days: cs.days || 1,
+      // 勾选期间只提交抵达住宿；取消勾选仍保留之前手动选过的住宿。
+      booked_hotel: cs.arrivalAsStay ? '' : cs.booked_hotel?.trim() || '',
+      booked_hotel_poi_id: cs.arrivalAsStay ? undefined : cs.booked_hotel_poi_id,
+      ...(cs.arrivalPlace || cs.arrival_time || cs.arrivalPeriod ? { arrival: {
+        poi_id: cs.arrivalPlace?.id, time: cs.arrival_time || undefined, period: cs.arrivalPeriod,
+        onward: cs.arrivalOnward || 'hotel_first', use_as_stay: cs.arrivalAsStay || false,
+      }} : {}),
+    }))
     const endDate = computedEndDate.value!
 
     const requestData: TripFormData = {
@@ -432,9 +514,18 @@ const handleSubmit = async () => {
 .ot-agent-constraints label{display:grid;gap:5px;min-width:0;font-size:13px}
 .ot-agent-constraints input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;min-height:38px;border:1px solid #c9dae8;border-radius:8px;padding:6px 8px;background:#f8fbfe;color:inherit}
 .ot-fixed-row,.ot-agent-constraints>div{display:grid;grid-template-columns:minmax(110px,2fr) minmax(70px,1fr) minmax(90px,1fr) auto;gap:8px;margin-bottom:10px;align-items:end}
+.ot-arrival-fields{display:grid;gap:8px;padding-bottom:8px}
+.ot-arrival-timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ot-arrival-fields select,.ot-arrival-fields input:not([type=checkbox]){width:100%;min-width:0;min-height:44px;font-size:16px}
+.ot-arrival-fields select{border:1px solid #c9dae8;border-radius:8px;padding:6px 8px;background:#f8fbfe;color:inherit}
+.ot-arrival-fields .ot-constraint-check{min-height:40px;margin:0}
 .ot-agent-constraints .ot-constraint-check{display:flex;align-items:center;margin-bottom:10px}
 .ot-constraint-check input{width:16px;height:16px}
-@media(max-width:560px){.ot-fixed-row,.ot-agent-constraints>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+  .ot-fixed-row,.ot-agent-constraints>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ot-fixed-row label>input,.ot-arrival .ot-place-picker>input{font-size:16px}
+  .ot-fixed-row .ot-lite{min-height:44px}
+}
 
 .ot-home-form {
   container-type: inline-size;
@@ -469,6 +560,13 @@ const handleSubmit = async () => {
 .ot-home-form :is(input,textarea)::placeholder { color: #667d91; opacity: 1; }
 .ot-home-form :is(input:not([type=radio],[type=checkbox]), textarea):focus { border-color: #6e9cc2; }
 .ot-booking-row { margin-top: 12px; }
+.ot-home-form .ot-stay-locked {
+  display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:48px;
+  padding:0;border:0;background:transparent;color:#617387;font:650 14px/1.3 var(--sans,system-ui);
+  text-align:left;cursor:not-allowed;opacity:.8;
+}
+.ot-stay-locked small { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:400; }
+.ot-stay-locked .anticon { flex:none;color:#617387;font-size:13px; }
 .ot-home-form .ot-add-city {
   justify-self: start; min-height: 44px; margin: 0; padding: 4px 9px;
   border: 1px solid #cbddea; background: #f9fcff; color: var(--form-accent); font-weight: 650;
