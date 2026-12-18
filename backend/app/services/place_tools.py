@@ -91,8 +91,9 @@ async def suggestions(client, city, query, hotel, *, arrival=False, city_adcode=
 
     params = dict(city=city, citylimit="true", datatype="poi", keywords=query)
     if arrival:
+        # 高德基础结果可能省略区划码；用完整字段核验同城或同县。
         data, issue = await _read(client, "/v3/place/text", city=city_adcode or city, citylimit="true",
-                                  keywords=query, page=1, offset=10, extensions="base")
+                                  keywords=query, page=1, offset=10, extensions="all")
         return options(_rows(data, "pois")), issue
     if hotel:
         data, issue = await _read(client, "/v3/place/text", city=city, citylimit="true", keywords=query,

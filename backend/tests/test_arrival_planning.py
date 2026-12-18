@@ -95,6 +95,24 @@ def test_arrival_suggestions_use_real_poi_categories_and_region(monkeypatch):
     assert rows[0]["stay_candidate"]
     assert read.call_args.args[-1] == "/v3/place/text"
     assert "types" not in read.call_args.kwargs
+    assert read.call_args.kwargs["extensions"] == "all"
+
+
+def test_arrival_search_requires_provider_full_fields_to_find_railway_station(monkeypatch):
+    station = {"id":"harbin-station", "name":"哈尔滨站", "cityname":"哈尔滨市",
+               "location":"126.63,45.76", "typecode":"150200"}
+    async def amap_fixture(_client, endpoint, **params):
+        assert endpoint == "/v3/place/text" and params["city"] == "230100"
+        other = dict(station, id="other-city", name="其他城市车站", adcode="230200")
+        hit = dict(station, adcode="230103") if params["extensions"] == "all" else station
+        return {"pois":[hit, other]}, None
+
+    monkeypatch.setattr(place_tools, "_read", amap_fixture)
+    rows, issue = asyncio.run(place_tools.suggestions(None, "哈尔滨市", "哈尔滨站", False,
+                                                     arrival=True, city_adcode="230100"))
+    assert issue is None
+    assert [row["name"] for row in rows] == ["哈尔滨站"]
+    assert not rows[0]["stay_candidate"]
 
 
 def request(*stays):
