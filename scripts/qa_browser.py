@@ -70,13 +70,76 @@ with sync_playwright() as p:
         page.get_by_role("button",name="撤回上次修改").click()
         expect(actions.nth(1)).to_have_attribute("aria-label", "艺术馆的调整操作")
         page.goto(URL+"/admin",wait_until="domcontentloaded")
+        usage_requests=[]
+        page.on("request",lambda request:usage_requests.append(request.url) if request.url.endswith("/usage") else None)
         page.get_by_role("button",name="行程",exact=True).click()
-        page.get_by_role("button",name="调用明细",exact=True).first.click()
+        trigger=page.get_by_role("button",name="调用明细",exact=True).first
+        expect(trigger).to_be_visible()
+        assert not usage_requests
+        with page.expect_response(lambda response: response.url.endswith("/usage")) as usage_response:
+            trigger.click()
+        details=usage_response.value.json()
+        replay=page.get_by_role("region",name="Agent 流程回放")
+        raw_calls=page.get_by_role("region",name="Agent 执行记录")
+        expect(raw_calls).to_be_visible()
+        if w<500:
+            expect(replay).to_have_count(0)
+            page.set_viewport_size({"width":320,"height":700})
+            expect(raw_calls).to_be_visible()
+            expect(replay).to_have_count(0)
+        else:
+            expect(replay.get_by_role("button",name="收集资料 已完成")).to_be_visible()
+            expect(replay.get_by_role("button",name="整理结果 已完成")).to_be_visible()
+            replay.get_by_role("button",name="核验路线").click()
+            expect(replay.get_by_role("heading",name="核验路线")).to_be_visible()
+            expect(replay.get_by_role("list",name="节点耗时")).to_be_visible()
+            left=replay.get_by_role("navigation",name="规划流程")
+            right=replay.get_by_role("region",name="所选节点明细")
+            assert left.bounding_box()["x"]+left.bounding_box()["width"]<=right.bounding_box()["x"]+1
+            assert len(usage_requests)==1,usage_requests
+            if directory:=os.getenv("OPENTRIP_REPLAY_SCREENSHOTS"):
+                replay.screenshot(path=os.path.join(directory,"流程回放-桌面新版.png"))
+            more=replay.get_by_role("button",name="查看全部")
+            expect(more).to_be_visible()
+            more.click()
+            expect(right.get_by_text("发现时间冲突",exact=True)).to_be_visible()
+            replay.get_by_role("button",name="收起调用记录").click()
+            page.set_viewport_size({"width":1024,"height":760})
+            expect(replay).to_be_visible()
+            assert replay.evaluate("el => el.scrollWidth <= el.clientWidth + 2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+            page.set_viewport_size({"width":900,"height":760})
+            expect(replay).to_have_count(0)
+            expect(raw_calls).to_be_visible()
+            assert len(usage_requests)==1,usage_requests
+            page.set_viewport_size({"width":w,"height":h})
+            expect(replay).to_be_visible()
         expect(page.get_by_role("region",name="Agent 执行记录")).to_be_visible(timeout=10000)
-        expect(page.get_by_text("发现时间冲突",exact=True)).to_be_visible()
+        expect(raw_calls.get_by_text("发现时间冲突",exact=True)).to_be_visible()
         assert ctx.request.get(URL+"/api/auth/session").json()["user"]["role"]=="admin"
         assert not errors,errors
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+        if w>=1024:
+            boundary=lambda phase,outcome:{"phase":phase,"action":"workflow_node","outcome":outcome,
+                "at":0,"elapsed_ms":0,"provider":"opentrip"}
+            old={**details,"agent_events":[]}
+            fallback={**details,"agent_events":[boundary("verify","started"),
+                {"phase":"limit","action":"hotel_search","outcome":"queue_skipped","elapsed_ms":0,"at":0,"provider":"meituan"},
+                {"phase":"verify","action":"meituan_hotel","outcome":"fallback_queue_timeout","elapsed_ms":4,"at":0,"provider":"meituan"},
+                {"phase":"service","action":"amap","outcome":"ok","elapsed_ms":15,"at":0,"provider":"amap","tool_args":{"service":"nearby"}},
+                boundary("verify","ok"),boundary("finish","started"),boundary("finish","ok")]}
+            for fixture,label in [(old,"未记录"),(fallback,"未执行")]:
+                page.get_by_role("button",name="关闭明细").click()
+                handler=lambda route:route.fulfill(json=fixture)
+                page.route("**/admin/trips/*/usage",handler)
+                trigger.click()
+                expect(replay.get_by_role("button",name=f"局部重排 {label}")).to_be_visible()
+                if fixture is fallback:
+                    panel=replay.get_by_role("region",name="所选节点明细")
+                    expect(panel.get_by_text("预计排队超过上限，未调用美团")).to_be_visible()
+                    expect(panel.get_by_text("美团排队未能完成，转高德兜底")).to_be_visible()
+                    expect(panel.get_by_text("地图服务 · 周边搜索")).to_be_visible()
+                page.unroute("**/admin/trips/*/usage",handler)
         print(f"{w}px PASS: 规划、锁定、预览保存、撤回、管理员轨迹")
         ctx.close()
     browser.close()

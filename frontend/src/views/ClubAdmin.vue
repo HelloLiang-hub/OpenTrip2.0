@@ -1,23 +1,34 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import OpenTripHeader from '@/components/OpenTripHeader.vue'
 import ClubUsageStats from '@/components/ClubUsageStats.vue'
-import { clubApi } from '@/services/club'
+import { clubApi, type AgentEvent } from '@/services/club'
 import type { TripPlan } from '@/types'
+
+const ClubWorkflowReplay=defineAsyncComponent(()=>import('@/components/ClubWorkflowReplay.vue'))
+const desktopReplay=ref(false)
+let replayMedia:MediaQueryList|undefined
+// 窄屏或触屏设备不挂载流程图，原有调用记录不受影响。
+function syncReplayViewport(){ desktopReplay.value=replayMedia?.matches??false }
+onMounted(()=>{
+  replayMedia=window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)')
+  syncReplayViewport()
+  replayMedia.addEventListener('change',syncReplayViewport)
+})
+onUnmounted(()=>replayMedia?.removeEventListener('change',syncReplayViewport))
 
 type Invite={id:string;label:string;created:number;expires:number;max_uses:number;uses:number;revoked:number;code?:string|null;used_by:{username:string;at:number}[]}
 type User={id:string;username:string;role:string;active:number;quota:number;used:number}
 type Trip={id:string;username:string;city:string;start_date:string;end_date:string;status:string;updated:number}
 type UsageFailure={code:string;count:number}
 type UsageService={failures?:UsageFailure[];provider:string;service:string;attempts:number;ok:number;usage_samples:number;input_tokens:number;output_tokens:number}
-type AgentEvent={provider?:string;phase:string;action:string;outcome:string;elapsed_ms:number;day?:number;round?:number;at:number;tool_args?:Record<string,string>|null}
 type TripUsage={tracked:boolean;status:string;services:UsageService[];agent_events?:AgentEvent[]}
 const argTitles:Record<string,string>={city:'城市',place:'地点',origin:'起点',destination:'终点',kind:'类别',topic:'主题',area:'片区',check_in:'入住日期',check_out:'离店日期',tier:'住宿偏好'}
 const argOptions:Record<string,string>={parking:'停车场',food:'餐饮',opening:'开放时间',reservation:'预约',opening_reservation:'开放时间与预约',visit:'游览'}
 function renderToolArg(key:string,value:string){return key==='kind'||key==='topic' ? argOptions[value] || value : value}
 const phaseTitles:Record<string,string>={prepare:'收集资料',draft:'生成草稿',verify:'核验',repair:'局部重排',finish:'完成',tool:'工具',service:'服务',cache:'缓存',limit:'限速与预算',edit:'局部编辑'}
-const actionTitles:Record<string,string>={research:'攻略／天气／住宿',model:'规划模型',draft_format:'草稿格式检查',format_recovery:'草稿格式补救',routes:'路线与地点',patch:'调整方案',result:'最终结果',resolve_location:'景点定位',compare_routes:'路段试算',find_hotels:'住宿候选',search_nearby:'查周边',lookup_guides:'定向搜索',edit_preview:'修改预览',edit_commit:'保存修改',amap:'地图服务',tavily:'搜索服务',hotel_search:'酒店查询',meituan_hotel:'住宿选择'}
-const outcomeTitles:Record<string,string>={ok:'成功',partial:'部分可用',complete:'核验完成',budget:'达到上限',hit:'命中，未发外部请求',queued:'高德排队',retry:'高德限流重试',coalesced:'已合并相同高德请求',queue_timeout:'高德排队超时',failed:'失败',invalid:'请求无效',unavailable:'无可用结果',accepted:'已采纳',rejected:'未采纳',no_change:'无变化',draft_invalid_json:'模型未返回完整结构',draft_day_count:'行程天数不匹配',draft_day_shape:'单日数据格式不正确',draft_missing_stops:'单日缺少有效景点',draft_tools_at_end:'模型在结束阶段仍请求工具',schedule_conflict:'发现时间冲突',walking_limit:'步行较多',unresolved_place:'地点未定位',missing_route:'无可用交通路线',selected:'已采用美团候选',fallback_no_match:'无匹配分店，改用高德',fallback_timeout:'美团超时，改用高德',fallback_unavailable:'美团暂不可用，改用高德'}
+const actionTitles:Record<string,string>={workflow_node:'节点状态',research:'攻略／天气／住宿',model:'规划模型',draft_format:'草稿格式检查',format_recovery:'草稿格式补救',routes:'路线与地点',patch:'调整方案',result:'最终结果',resolve_location:'景点定位',compare_routes:'路段试算',find_hotels:'住宿候选',search_nearby:'查周边',lookup_guides:'定向搜索',edit_preview:'修改预览',edit_commit:'保存修改',amap:'地图服务',tavily:'搜索服务',hotel_search:'酒店查询',meituan_hotel:'住宿选择'}
+const outcomeTitles:Record<string,string>={ok:'成功',partial:'部分可用',complete:'核验完成',budget:'达到上限',hit:'命中，未发外部请求',queued:'已排队',retry:'限流后重试',coalesced:'已合并相同请求',queue_timeout:'排队超时',queue_skipped:'预计排队超过上限，未调用美团',fallback_queue_timeout:'美团排队未能完成，转高德兜底',cancelled:'已取消',started:'已开始',failed:'失败',invalid:'请求无效',unavailable:'无可用结果',accepted:'已采纳',rejected:'未采纳',no_change:'无变化',draft_invalid_json:'模型未返回完整结构',draft_day_count:'行程天数不匹配',draft_day_shape:'单日数据格式不正确',draft_missing_stops:'单日缺少有效景点',draft_tools_at_end:'模型在结束阶段仍请求工具',schedule_conflict:'发现时间冲突',walking_limit:'步行较多',unresolved_place:'地点未定位',missing_route:'无可用交通路线',selected:'已采用美团候选',fallback_no_match:'无匹配分店，改用高德',fallback_timeout:'美团超时，改用高德',fallback_unavailable:'美团暂不可用，改用高德'}
 type Audit={username:string;action:string;target:string;recorded:number}
 const tabs=[{id:'invites',title:'邀请码'},{id:'users',title:'用户'},{id:'trips',title:'行程'},{id:'statistics',title:'调用统计'},{id:'settings',title:'系统配置'},{id:'audit',title:'操作记录'}] as const
 const tab=ref<(typeof tabs)[number]['id']>('invites')
@@ -44,6 +55,16 @@ const selected=ref<Trip|null>(null), plan=ref<TripPlan|null>(null)
 const usage=ref<TripUsage|null>(null), usageTrip=ref<Trip|null>(null)
 const serviceTitles:Record<string,string>={weather:'天气',poi_search:'地点搜索',poi_detail:'地点详情',nearby:'周边搜索',geocode:'地理编码',district:'行政区划',transit:'公交 / 地铁',driving:'驾车路线',walking:'步行路线',cycling:'骑行路线',other:'其他',basic_search:'基础搜索',hotel_search:'酒店查询'}
 const providerTitles:Record<string,string>={model:'模型服务',amap:'高德',meituan:'美团',tavily:'Tavily',qweather:'和风天气'}
+function eventProvider(event:AgentEvent){
+  return event.provider==='opentrip'?'OpenTrip':providerTitles[event.provider || ''] || '—'
+}
+function eventDescription(event:AgentEvent){
+  const service=event.tool_args?.service
+  return event.action==='amap' && service ? '地图服务 · '+(serviceTitles[service] || service) : actionTitles[event.action] || event.action
+}
+function eventOutcome(event:AgentEvent){
+  return outcomeTitles[event.outcome] || event.outcome
+}
 const reasonNames:Record<string,string>={
   meituan_cli_failed:'美团 CLI 执行失败（可能是服务或授权异常）',
   meituan_cli_unavailable:'本地美团 CLI 或凭据不可用',response_too_large:'响应超过可读取大小', 
@@ -223,6 +244,8 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
             <article v-if="usage && usageTrip && usageTrip.id===r.id" :id="'trip-usage-'+r.id" class="club-trip club-meter" tabindex="-1" aria-label="规划调用明细">
               <div class="club-inline"><h3>{{ usageTrip.city }} · 调用明细</h3><button type="button" class="club-link" @click="closeUsage(r)">关闭明细</button></div>
               <p class="club-note">{{ usageTrip.username }} · {{ state(usage.status) }}</p>
+              <ClubWorkflowReplay v-if="desktopReplay" :events="usage.agent_events ?? []" :status="usage.status"
+                :describe="eventDescription" :outcome-label="eventOutcome" :provider-label="eventProvider" />
               <p v-if="!usage.tracked">这次是历史规划，未记录调用量。</p>
               <template v-else>
                 <div class="club-meter-summary">
@@ -247,14 +270,14 @@ function changePage(offset:number){return run(async()=>{page.value=Math.max(1,pa
                     </tr></tbody>
                   </table>
                 </div>
-                <section v-if="usage.agent_events?.length" class="club-agent-trace" aria-label="Agent 执行记录">
+                <section v-if="usage.agent_events?.some(event=>event.action!=='workflow_node')" class="club-agent-trace" aria-label="Agent 执行记录">
                   <h4>Agent 执行记录</h4>
                   <p class="club-note">工具 {{ usage.agent_events.filter(e=>e.phase==='tool').length }} 次 · 缓存命中 {{ usage.agent_events.filter(e=>e.outcome==='hit').length }} 次 · 高德合并 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='coalesced').length }} 次 · 高德限流重试 {{ usage.agent_events.filter(e=>e.action==='amap'&&e.outcome==='retry').length }} 次</p>
-                  <ol><li v-for="(event,i) in usage.agent_events" :key="i">
+                  <ol><li v-for="(event,i) in usage.agent_events?.filter(event=>event.action!=='workflow_node')" :key="i">
                     <b>{{ phaseTitles[event.phase] || event.phase }} · {{ actionTitles[event.action] || event.action }}</b>
-                    <span class="club-provider-tag">{{ event.provider === 'opentrip' ? 'OpenTrip' : providerTitles[event.provider || ''] || '—' }}</span>
+                    <span class="club-provider-tag">{{ eventProvider(event) }}</span>
                     <span v-if="event.day">第 {{ event.day }} 天</span><span v-if="event.round">第 {{ event.round }} 轮</span>
-                    <span>{{ outcomeTitles[event.outcome] || event.outcome }}</span>
+                    <span>{{ eventOutcome(event) }}</span>
                     <small v-if="event.elapsed_ms">{{ event.elapsed_ms<1000 ? event.elapsed_ms+' ms' : (event.elapsed_ms/1000).toFixed(1)+' 秒' }}</small>
                     <dl v-if="event.tool_args && Object.keys(event.tool_args).length" class="club-tool-args">
                       <div v-for="(value,key) in event.tool_args" :key="key"><dt>{{ argTitles[key] || key }}</dt><dd>{{ renderToolArg(key,value) }}</dd></div>

@@ -63,6 +63,24 @@ def phase_event(phase, action, outcome, started, **extra):
     agent_event(phase, action, outcome, elapsed_ms=(monotonic()-started)*1000, **extra)
 
 
+def trace_node(name, run):
+    """记录图节点边界与墙钟耗时，不改变调度或重试规则。"""
+    async def step(state: State):
+        agent_event(name, "workflow_node", "started")
+        started=monotonic()
+        try:
+            result=await run(state)
+        except asyncio.CancelledError:
+            phase_event(name,"workflow_node","cancelled",started)
+            raise
+        except Exception:
+            phase_event(name,"workflow_node","failed",started)
+            raise
+        phase_event(name,"workflow_node","ok",started)
+        return result
+    return step
+
+
 def key_name(s):
     return re.sub(r"[\s·（）()“”]", "", s).casefold()
 
@@ -1027,7 +1045,7 @@ class PlannerRun:
         """声明 LangGraph 节点与重排停止条件。"""
         graph=StateGraph(State)
         for n in ("prepare","draft","verify","repair","finish"):
-            graph.add_node(n,getattr(self,n))
+            graph.add_node(n,trace_node(n,getattr(self,n)))
         for a,b in [(START,"prepare"),("prepare","draft"),("draft","verify"),("finish",END)]:
             graph.add_edge(a,b)
         def decide(state):

@@ -278,21 +278,24 @@ def agent_event(phase, action, outcome, *, elapsed_ms=0, day=None, round=None, t
     trip_id = _active_trip.get()
     valid = {"prepare","draft","verify","repair","finish","tool","service","cache","limit","edit"}
     actions = {"research","model","routes","patch","result","resolve_location","compare_routes","find_hotels",
-               "search_nearby","lookup_guides","amap","tavily","hotel_search","meituan_hotel","edit_preview","edit_commit","draft_format","format_recovery"}
+               "search_nearby","lookup_guides","amap","tavily","hotel_search","meituan_hotel","edit_preview","edit_commit","draft_format","format_recovery","workflow_node"}
     outcomes = {"ok","failed","budget","hit","unavailable","invalid","accepted","rejected","schedule_conflict",
                 "queued","retry","coalesced","queue_timeout","walking_limit","unresolved_place","missing_route","partial","no_change","complete",
-                "selected","fallback_no_match","fallback_timeout","fallback_unavailable","draft_invalid_json","draft_day_count","draft_day_shape","draft_missing_stops","draft_tools_at_end"}
+                "selected","fallback_no_match","fallback_timeout","fallback_unavailable","queue_skipped","fallback_queue_timeout","started","cancelled","draft_invalid_json","draft_day_count","draft_day_shape","draft_missing_stops","draft_tools_at_end"}
     if not trip_id or phase not in valid or action not in actions or outcome not in outcomes:
         return
     try:
         with closing(sqlite3.connect(store.DB.as_uri()+"?mode=rw",uri=True,timeout=.2)) as c, c:
             c.execute("PRAGMA foreign_keys=ON")
             args=sanitize_tool_args(action,tool_args) if phase in {"tool","service","cache","limit"} else {}
+            # 预留节点状态空间，路线调用较多时也能保留节点结束记录。
+            is_node=int(action=="workflow_node")
             c.execute("""INSERT INTO plan_agent_events(trip_id,phase,action,outcome,elapsed_ms,day,round,at,tool_args)
                          SELECT trip_id,?,?,?,?,?,?,?,? FROM plan_meter_runs WHERE trip_id=?
-                         AND (SELECT count(*) FROM plan_agent_events WHERE trip_id=?) < 180""",
+                         AND (SELECT count(*) FROM plan_agent_events WHERE trip_id=?
+                              AND (action='workflow_node')=?) < ?""",
                       (phase,action,outcome,max(0,min(240000,int(elapsed_ms))),day,round,int(time.time()),
-                       json.dumps(args,ensure_ascii=False) if args else None,trip_id,trip_id))
+                       json.dumps(args,ensure_ascii=False) if args else None,trip_id,trip_id,is_node,32 if is_node else 180))
     except sqlite3.Error:
         log.warning("Unable to persist planning agent event")
 

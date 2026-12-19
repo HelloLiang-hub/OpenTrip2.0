@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 
+export type AgentEvent={provider?:string;phase:string;action:string;outcome:string;elapsed_ms:number;day?:number;round?:number;at:number;tool_args?:Record<string,string>|null}
 export type ClubUser = {id:string;username:string;role:'user'|'admin';quota:number}
 export const club = reactive<{ready:boolean; enabled:boolean; user:ClubUser|null}>({ready:false,enabled:false,user:null})
 

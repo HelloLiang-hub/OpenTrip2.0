@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from openai import OpenAI
 from starlette.requests import Request
 
+from backend.app.agents.trip_planner_agent import trace_node
 from backend.app.club import planning_meter as meter, store
 from backend.app.club.routes import trip_usage
 from backend.app.models.schemas import Attraction, DayPlan, Location
@@ -56,6 +57,46 @@ class PlanningMeterTest(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("private-token-value",str(detail))
                 self.assertNotIn("raw secret-token",str(detail))
                 self.assertEqual(meter.usage_statistics("day",store.day(),"meituan")["totals"]["attempts"],2)
+
+    async def test_workflow_replay_boundaries_and_meituan_queue(self):
+        """通过原有 SQLite 计量读取节点状态和两种住宿排队结果。"""
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            with patch.object(store,"DATA",root), patch.object(store,"DB",root/"opentrip.db"):
+                store.initialize()
+                with store.connection(True) as db:
+                    db.execute("INSERT INTO users(id,username,password_hash,role,created) VALUES('owner','owner','test','admin',0)")
+                self.assertEqual(store.reserve_task({"id":"owner"},"workflow-task","one",
+                    {"request_payload":{"city":"威海"}})[0],"created")
+
+                async def verify(state):
+                    meter.agent_event("limit","hotel_search","queue_skipped",day=1)
+                    meter.agent_event("verify","meituan_hotel","fallback_queue_timeout",day=1)
+                    for _ in range(180):
+                        meter.agent_event("service","amap","ok")
+                    return {"plan":state}
+
+                async def failed(_):
+                    raise RuntimeError("private upstream response")
+
+                async def cancelled(_):
+                    raise asyncio.CancelledError
+
+                with meter.scope("workflow-task"):
+                    self.assertEqual(await trace_node("verify",verify)({"example":1}),{"plan":{"example":1}})
+                    with self.assertRaises(RuntimeError):
+                        await trace_node("repair",failed)({})
+                    with self.assertRaises(asyncio.CancelledError):
+                        await trace_node("finish",cancelled)({})
+                detail=meter.read("workflow-task")
+                phases=[(item["phase"],item["outcome"]) for item in detail["agent_events"] if item["action"]=="workflow_node"]
+                self.assertEqual(phases,[("verify","started"),("verify","ok"),("repair","started"),
+                    ("repair","failed"),("finish","started"),("finish","cancelled")])
+                self.assertEqual([(item["provider"],item["outcome"]) for item in detail["agent_events"] if item["provider"]=="meituan"],
+                    [("meituan","queue_skipped"),("meituan","fallback_queue_timeout")])
+                self.assertEqual(sum(x["action"]!="workflow_node" for x in detail["agent_events"]),180)
+                self.assertNotIn("private upstream response",str(detail))
+                self.assertEqual(detail["services"],[])
 
     async def test_real_request_boundaries_and_admin_access(self):
         with TemporaryDirectory() as temp:
